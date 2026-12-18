@@ -1,0 +1,2537 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ระบบเช็กชื่อ & จ่ายเงินพนักงาน (Google Sheets & Drive)</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background-color: #f4f7ff;
+            background-image:
+                radial-gradient(at 0% 0%, rgba(14, 165, 233, 0.16) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.14) 0px, transparent 50%),
+                radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.15) 0px, transparent 50%),
+                radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.12) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: #1e293b;
+            line-height: 1.5;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+            overflow-x: hidden;
+        }
+        input, select, textarea { font-family: 'Prompt', sans-serif; user-select: text; }
+        button { font-family: 'Prompt', sans-serif; }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(180deg, #38bdf8, #818cf8); border-radius: 99px; }
+
+        /* Glass Header & Cards */
+        .glass-header {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(8px);
+        }
+        .rainbow-top-strip {
+            height: 3px;
+            background: linear-gradient(90deg, #10b981, #06b6d4, #6366f1, #ec4899, #f59e0b);
+        }
+
+        /* JS-Driven Compact Dynamic Nav Bar */
+        .js-nav-shell {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            background: linear-gradient(135deg, rgba(238, 242, 255, 0.96), rgba(248, 250, 252, 0.96));
+            padding: 3px;
+            border-radius: 14px;
+            border: 1px solid rgba(129, 140, 248, 0.28);
+            box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 3px 10px -3px rgba(79, 70, 229, 0.14);
+            overflow-x: auto;
+            max-width: 100%;
+        }
+        .js-nav-pill {
+            position: absolute;
+            top: 3px;
+            bottom: 3px;
+            left: 0;
+            border-radius: 11px;
+            background: linear-gradient(135deg, #0ea5e9 0%, #6366f1 55%, #d946ef 100%);
+            box-shadow: 0 4px 12px -2px rgba(99, 102, 241, 0.5);
+            transition: transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.32s cubic-bezier(0.34, 1.4, 0.64, 1);
+            pointer-events: none;
+            z-index: 0;
+        }
+        .js-nav-btn {
+            position: relative;
+            z-index: 1;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            padding: 5px 10px;
+            border-radius: 11px;
+            font-size: 11.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.18s ease;
+        }
+        .js-nav-btn.is-active { color: #ffffff; }
+        .js-nav-btn:not(.is-active) { color: #475569; }
+        .js-nav-btn:not(.is-active):hover { color: #4f46e5; }
+        .js-nav-btn:active { transform: scale(0.95); }
+
+        /* Buttons & Modals */
+        .btn-interactive {
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease;
+            cursor: pointer;
+        }
+        .btn-interactive:active { transform: scale(0.95); }
+
+        .modal-backdrop {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.22s ease, visibility 0.22s ease;
+        }
+        .modal-backdrop.is-open { opacity: 1; visibility: visible; }
+        .modal-panel {
+            opacity: 0;
+            transform: translateY(18px) scale(0.95);
+            transition: transform 0.28s cubic-bezier(0.34, 1.45, 0.64, 1), opacity 0.2s ease;
+        }
+        .modal-backdrop.is-open .modal-panel { opacity: 1; transform: translateY(0) scale(1); }
+
+        /* Profile Card */
+        .profile-card {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+            touch-action: manipulation;
+        }
+        .profile-card:active { transform: scale(0.96); }
+        .hold-ring-svg {
+            position: absolute;
+            inset: -4px;
+            width: calc(100% + 8px);
+            height: calc(100% + 8px);
+            transform: rotate(-90deg);
+            pointer-events: none;
+        }
+        .hold-ring-circle {
+            stroke-dasharray: 264;
+            stroke-dashoffset: 264;
+            transition: stroke-dashoffset 0.05s linear;
+        }
+        .is-holding .hold-ring-circle {
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 0.5s linear;
+        }
+        /* ลูกเล่นตกแต่งเพิ่ม: เอฟเฟกต์วงคลื่น (Ripple) และลอยตัวนุ่มๆ */
+        .profile-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.22);
+        }
+        .card-ripple {
+            position: absolute;
+            border-radius: 50%;
+            transform: scale(0);
+            animation: cardRippleAnim 0.55s ease-out;
+            background: radial-gradient(circle, rgba(99, 102, 241, 0.28) 0%, rgba(236, 72, 153, 0.12) 60%, transparent 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        @keyframes cardRippleAnim {
+            to { transform: scale(3.5); opacity: 0; }
+        }
+        .ot-badge {
+            background: linear-gradient(135deg, #f59e0b, #ec4899);
+            color: #fff;
+            font-size: 9px;
+            font-weight: 700;
+            padding: 1px 6px;
+            border-radius: 999px;
+            box-shadow: 0 2px 6px rgba(236, 72, 153, 0.35);
+        }
+
+        /* Floating Scroll-to-Top */
+        #scrollTopBtn { transition: opacity 0.22s ease, transform 0.25s ease; }
+        #scrollTopBtn.hidden-btn { opacity: 0; transform: translateY(14px) scale(0.8); pointer-events: none; }
+
+        /* JS-Enhanced Modal Rainbow Bar & Celebration Confetti */
+        .modal-js-accent {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #10b981, #06b6d4, #6366f1, #ec4899, #f59e0b);
+            background-size: 200% 100%;
+            animation: modalRainbowFlow 4s linear infinite;
+            border-top-left-radius: 1.5rem;
+            border-top-right-radius: 1.5rem;
+            pointer-events: none;
+        }
+        @keyframes modalRainbowFlow {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 200% 50%; }
+        }
+        @keyframes confettiFall {
+            0% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+            100% { transform: translate3d(var(--tx, 0px), var(--ty, 260px), 0) rotate(var(--rot, 540deg)) scale(0.6); opacity: 0; }
+        }
+        .confetti-piece {
+            position: fixed;
+            top: 40%;
+            left: 50%;
+            width: 9px;
+            height: 9px;
+            border-radius: 2px;
+            z-index: 200;
+            pointer-events: none;
+            animation: confettiFall 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+        /* เอฟเฟกต์สำหรับ Popup บันทึกข้อมูลเช็กชื่อเสร็จแล้ว */
+        @keyframes attPopIn {
+            0% { opacity: 0; transform: scale(0.7) translateY(10px); }
+            70% { opacity: 1; transform: scale(1.06) translateY(-2px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        @keyframes attCheckGlow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); transform: scale(1); }
+            50% { box-shadow: 0 0 0 6px rgba(16, 185, 129, 0); transform: scale(1.08); }
+        }
+        .att-summary-card {
+            opacity: 0;
+            animation: attPopIn 0.42s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+        .att-check-badge {
+            animation: attCheckGlow 1.6s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed top-3 right-3 z-[120] transform transition-all duration-300 translate-x-[120%] opacity-0 pointer-events-none">
+        <div class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-2xl shadow-xl border border-indigo-100 bg-white/95 backdrop-blur-md text-slate-800 max-w-xs">
+            <span id="toastIcon"></span>
+            <p id="toastMessage" class="text-xs font-medium"></p>
+        </div>
+    </div>
+
+    <!-- ==================== COMPACT HEADER ==================== -->
+    <header class="glass-header border-b border-indigo-100/80 sticky top-0 z-40 shadow-sm">
+        <div class="rainbow-top-strip"></div>
+        <div class="max-w-6xl mx-auto px-3 py-2 space-y-2">
+            <!-- Row 1: Brand + Realtime Badge + Sound + Add Employee -->
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <div class="bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 text-white p-1.5 rounded-xl shadow-sm shrink-0">
+                        <i data-lucide="users" class="w-4 h-4"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h1 class="text-sm sm:text-base font-bold text-slate-800 leading-tight truncate">ระบบเช็กชื่อ & จ่ายเงิน</h1>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="realtimeSaveBadge" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+                                <span id="realtimeSaveDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                <span id="realtimeSaveText">พร้อมใช้งาน</span>
+                            </span>
+                            <button type="button" onclick="toggleSoundFx()" id="soundToggleBtn" class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-fuchsia-50 text-fuchsia-700 border border-fuchsia-200 hover:bg-fuchsia-100 whitespace-nowrap">
+                                <i data-lucide="volume-2" class="w-3 h-3"></i>
+                                <span id="soundToggleText">เสียง: เปิด</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <button onclick="openEmployeeModal()" class="btn-interactive inline-flex items-center gap-1 bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-[11px] font-bold px-2.5 py-1.5 rounded-xl shadow-sm shrink-0">
+                    <i data-lucide="user-plus" class="w-3.5 h-3.5"></i>
+                    <span>เพิ่มพนักงาน</span>
+                </button>
+            </div>
+
+            <!-- Row 2: Compact Date Picker + JS Dynamic Nav -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center justify-between sm:justify-start gap-1 bg-indigo-50/80 p-0.5 rounded-xl border border-indigo-100">
+                    <button onclick="changeDate(-1)" class="btn-interactive p-1 text-indigo-600 hover:bg-white rounded-lg" title="วันก่อนหน้า">
+                        <i data-lucide="chevron-left" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <input type="date" id="mainDatePicker" class="bg-transparent text-xs font-semibold text-indigo-950 px-1.5 focus:outline-none cursor-pointer">
+                    <button onclick="changeDate(1)" class="btn-interactive p-1 text-indigo-600 hover:bg-white rounded-lg" title="วันถัดไป">
+                        <i data-lucide="chevron-right" class="w-3.5 h-3.5"></i>
+                    </button>
+                    <button onclick="setToday()" class="btn-interactive text-[11px] font-bold text-white bg-gradient-to-r from-sky-500 to-indigo-600 px-2.5 py-1 rounded-lg ml-0.5">
+                        วันนี้
+                    </button>
+                </div>
+
+                <!-- Dynamic JS Nav Mount -->
+                <div id="jsTopNavMount" class="flex justify-center sm:justify-end"></div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT ==================== -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-3 py-4 space-y-4">
+
+        <!-- Date Display Banner -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/95 px-3.5 py-2.5 rounded-2xl border border-indigo-100 shadow-sm">
+            <div class="flex items-center gap-2.5">
+                <div class="bg-gradient-to-br from-sky-500 to-indigo-600 text-white p-2 rounded-xl">
+                    <i data-lucide="calendar-days" class="w-4 h-4"></i>
+                </div>
+                <div>
+                    <span class="text-[10px] font-medium text-indigo-500 block">กำลังดูข้อมูลประจำวันที่</span>
+                    <h2 id="thaiDateLabel" class="text-sm sm:text-base font-bold text-slate-800">กำลังโหลด...</h2>
+                </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+                <button onclick="syncFromGoogleSheets(true)" class="btn-interactive inline-flex items-center gap-1 text-[11px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-2.5 py-1.5 rounded-xl">
+                    <i data-lucide="refresh-cw" id="syncSpinIcon" class="w-3.5 h-3.5"></i> ซิงก์
+                </button>
+                <button onclick="copyDailySummaryText()" class="btn-interactive inline-flex items-center gap-1 text-[11px] font-semibold text-teal-700 bg-teal-50 border border-teal-200 px-2.5 py-1.5 rounded-xl">
+                    <i data-lucide="copy" class="w-3.5 h-3.5"></i> คัดลอก LINE
+                </button>
+                <button onclick="shareToLine()" class="btn-interactive inline-flex items-center gap-1 text-[11px] font-semibold text-white bg-emerald-600 px-2.5 py-1.5 rounded-xl">
+                    <i data-lucide="share-2" class="w-3.5 h-3.5"></i> แชร์ LINE
+                </button>
+            </div>
+        </div>
+
+        <!-- TAB 1: ATTENDANCE -->
+        <section id="view-attendance" class="space-y-4 pb-16">
+            <div class="bg-white/95 p-3.5 rounded-2xl border border-indigo-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
+                    <h3 class="font-bold text-slate-800 text-sm">ระบบเช็กชื่อพนักงาน</h3>
+                </div>
+                <button onclick="markAllPresent()" class="btn-interactive inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
+                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i> เช็กมาครบทุกคน
+                </button>
+            </div>
+
+            <!-- Daily Staff -->
+            <div class="bg-white/95 p-3.5 sm:p-4 rounded-3xl border border-amber-200/70 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-5 bg-gradient-to-b from-amber-400 to-orange-500 rounded-full"></span>
+                        <h4 class="font-bold text-slate-800 text-sm">พนักงานรายวัน</h4>
+                        <span id="dailySummaryChip" class="text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-2 py-0.5 rounded-full">มา 0/0</span>
+                    </div>
+                    <div class="text-xs font-semibold text-slate-600 bg-amber-50/70 px-2.5 py-1 rounded-xl">
+                        ยอดค่าแรงวันนี้: <span id="dailyTotalWageLabel" class="text-amber-600 font-bold">฿0</span>
+                    </div>
+                </div>
+                <div id="dailyGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- Salaried Staff -->
+            <div class="bg-white/95 p-3.5 sm:p-4 rounded-3xl border border-indigo-200/70 shadow-sm space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2 h-5 bg-gradient-to-b from-indigo-500 to-purple-600 rounded-full"></span>
+                        <h4 class="font-bold text-slate-800 text-sm">พนักงานเงินเดือนประจำ</h4>
+                        <span id="salariedSummaryChip" class="text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 rounded-full">มา 0/0</span>
+                    </div>
+                    <span class="text-[10px] font-medium text-indigo-700 bg-indigo-50/70 px-2 py-0.5 rounded-lg">
+                        สิทธิ์หยุดฟรี 2 วัน/เดือน
+                    </span>
+                </div>
+                <div id="salariedGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3"></div>
+            </div>
+
+            <!-- Compact Floating Save Button -->
+            <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-30">
+                <button onclick="saveAndShowAttendanceSummary()" class="btn-interactive bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-600 text-white font-bold text-xs sm:text-sm px-5 py-2.5 rounded-full flex items-center gap-2 shadow-lg shadow-teal-300/60 whitespace-nowrap">
+                    <i data-lucide="save" class="w-4 h-4"></i>
+                    <span>บันทึก & ดูสรุปการมาทำงาน</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- TAB 2: FINANCE & SLIPS -->
+        <section id="view-finance" class="hidden space-y-5">
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-emerald-500 to-cyan-600 text-white shadow-md">
+                    <span class="text-[11px] text-emerald-100">จ่ายเงินวันที่เลือก</span>
+                    <h4 id="finTodayPaid" class="text-xl sm:text-2xl font-bold mt-1">฿0</h4>
+                    <span id="finTodayCount" class="text-[10px] bg-white/25 px-2 py-0.5 rounded-full">0 รายการ</span>
+                </div>
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-500 to-rose-600 text-white shadow-md">
+                    <span class="text-[11px] text-amber-100">คงค้างสะสมรวม (สุทธิ)</span>
+                    <h4 id="finTotalUnpaid" class="text-xl sm:text-2xl font-bold mt-1">฿0</h4>
+                    <span id="finUnpaidPeopleCount" class="text-[10px] bg-white/25 px-2 py-0.5 rounded-full">0 คน</span>
+                </div>
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 text-white shadow-md">
+                    <span class="text-[11px] text-amber-50">เบิกล่วงหน้าสะสมรวม</span>
+                    <h4 id="finTotalAdvances" class="text-xl sm:text-2xl font-bold mt-1">฿0</h4>
+                    <span id="finAdvancesCount" class="text-[10px] bg-white/25 px-2 py-0.5 rounded-full">0 รายการ</span>
+                </div>
+                <div class="p-4 rounded-2xl bg-gradient-to-br from-blue-600 to-purple-600 text-white shadow-md">
+                    <span class="text-[11px] text-indigo-100">จ่ายรวมเดือนนี้</span>
+                    <h4 id="finMonthPaid" class="text-xl sm:text-2xl font-bold mt-1">฿0</h4>
+                    <span id="finMonthLabel" class="text-[10px] bg-white/25 px-2 py-0.5 rounded-full">เดือนนี้</span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2.5">
+                <button onclick="openPaymentModal()" class="btn-interactive bg-gradient-to-r from-indigo-600 to-fuchsia-600 text-white text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="plus-circle" class="w-4 h-4"></i> บันทึกจ่ายเงิน / อ่านสลิป
+                </button>
+                <button onclick="openAdvanceModal()" class="btn-interactive bg-gradient-to-r from-amber-500 to-orange-500 text-white text-xs font-bold py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow-sm">
+                    <i data-lucide="hand-coins" class="w-4 h-4"></i> เบิกล่วงหน้า / หักเงิน
+                </button>
+            </div>
+
+            <!-- Unpaid Balances -->
+            <div class="bg-white/95 rounded-3xl border border-rose-200/70 shadow-sm overflow-hidden">
+                <div class="p-3.5 bg-rose-50/70 border-b border-rose-100 flex flex-wrap items-center justify-between gap-2">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="layers" class="w-4 h-4 text-rose-500"></i> ยอดคงค้างรายบุคคล
+                    </h3>
+                    <div class="flex items-center gap-2">
+                        <button onclick="toggleSelectAllUnpaid()" class="text-[11px] font-semibold bg-white border border-slate-200 px-2.5 py-1.5 rounded-lg">เลือกทั้งหมด</button>
+                        <button id="bulkPayBtn" onclick="openBulkPayModal()" disabled class="btn-interactive bg-rose-600 disabled:bg-slate-300 text-white text-[11px] font-bold px-3 py-1.5 rounded-lg">
+                            <span id="bulkPayBtnText">จ่ายเหมา (฿0)</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="financeUnpaidList" class="divide-y divide-slate-100"></div>
+            </div>
+
+            <!-- Payment History & Advances -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-8 bg-white/95 rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+                    <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                        <h3 class="font-bold text-slate-800 text-sm">ประวัติการจ่ายเงิน & สลิป</h3>
+                        <input type="text" id="paymentSearchInput" oninput="renderFinanceView()" placeholder="ค้นหาชื่อ..." class="px-3 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none">
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-slate-50 text-slate-500 border-b border-slate-100">
+                                    <th class="py-2.5 px-3">วันที่</th>
+                                    <th class="py-2.5 px-3">พนักงาน</th>
+                                    <th class="py-2.5 px-3">รายละเอียด</th>
+                                    <th class="py-2.5 px-3 text-right">จำนวนเงิน</th>
+                                    <th class="py-2.5 px-3 text-center">สลิป</th>
+                                    <th class="py-2.5 px-3 text-center">ลบ</th>
+                                </tr>
+                            </thead>
+                            <tbody id="paymentHistoryTbody" class="divide-y divide-slate-100"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-4 bg-white/95 rounded-3xl border border-amber-200 shadow-sm overflow-hidden">
+                    <div class="p-3.5 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between">
+                        <h3 class="font-bold text-amber-950 text-sm">รายการเบิกล่วงหน้า</h3>
+                        <button onclick="openAdvanceModal()" class="text-xs font-bold text-amber-700">+ เพิ่ม</button>
+                    </div>
+                    <div id="advancesHistoryList" class="divide-y divide-slate-100 max-h-80 overflow-y-auto"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: DASHBOARD -->
+        <section id="view-dashboard" class="hidden space-y-4">
+            <!-- 1. Global Filters & Controls -->
+            <div class="glass-card p-3.5 rounded-2xl border border-indigo-100 shadow-sm space-y-2.5">
+                <div class="flex items-center justify-between flex-wrap gap-2">
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="sliders-horizontal" class="w-4 h-4 text-indigo-600"></i>
+                        ตัวกรองข้อมูลแดชบอร์ด (Global Filters)
+                    </h3>
+                    <button type="button" onclick="resetDashFilters()" class="text-[11px] font-semibold text-indigo-600 hover:underline">รีเซ็ตตัวกรอง</button>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">ช่วงเวลา</label>
+                        <select id="dashFilterPeriod" onchange="renderDashboardView()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                            <option value="month">เดือนปัจจุบัน</option>
+                            <option value="quarter">ไตรมาสนี้ (3 เดือน)</option>
+                            <option value="year">ปีนี้</option>
+                            <option value="all">ทั้งหมด</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">หน่วยงาน / แผนก</label>
+                        <select id="dashFilterDept" onchange="renderDashboardView()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                            <option value="all">ทุกแผนก / ทุกสาขา</option>
+                            <option value="daily_ops">ฝ่ายปฏิบัติการ (รายวัน)</option>
+                            <option value="salaried_ops">ฝ่ายประจำ (เงินเดือน)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">สถานะการจ่าย</label>
+                        <select id="dashFilterPayStatus" onchange="renderDashboardView()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                            <option value="all">ทั้งหมด</option>
+                            <option value="paid">ชำระแล้ว</option>
+                            <option value="unpaid">คงค้าง</option>
+                            <option value="suspended">พักงาน</option>
+                            <option value="pending">รออนุมัติ</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-semibold text-slate-500 mb-1">กลุ่มพนักงาน</label>
+                        <select id="dashFilterEmpGroup" onchange="renderDashboardView()" class="w-full px-2.5 py-1.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold">
+                            <option value="all">ทั้งหมด</option>
+                            <option value="salaried">พนักงานรายเดือน</option>
+                            <option value="daily">พนักงานรายวัน</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 2. KPI Summary Cards (5 Cards with MoM & Status Colors) -->
+            <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md">
+                    <span class="text-[10px] text-rose-100 block">ยอดเงินเดือนพักงานรวม</span>
+                    <h4 id="dashKpiSuspendedAmt" class="text-lg sm:text-xl font-bold mt-1">฿0</h4>
+                    <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                        <span id="dashKpiSuspendedCnt" class="bg-white/20 px-1.5 py-0.5 rounded-full">0 คน</span>
+                        <span id="dashKpiSuspendedMom" class="text-rose-100">พักจ่าย</span>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-amber-500 to-orange-600 text-white shadow-md">
+                    <span class="text-[10px] text-amber-100 block">ยอดคงค้างจ่ายทั้งหมด</span>
+                    <h4 id="dashKpiUnpaid" class="text-lg sm:text-xl font-bold mt-1">฿0</h4>
+                    <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                        <span id="dashKpiUnpaidCnt" class="bg-white/20 px-1.5 py-0.5 rounded-full">0 คน</span>
+                        <span id="dashKpiUnpaidMom" class="text-amber-50">Total Outstanding</span>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white shadow-md">
+                    <span class="text-[10px] text-sky-100 block">อัตราชำระเงินตรงเวลา</span>
+                    <h4 id="dashKpiOnTimeRate" class="text-lg sm:text-xl font-bold mt-1">100%</h4>
+                    <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                        <span class="bg-white/20 px-1.5 py-0.5 rounded-full">On-Time</span>
+                        <span id="dashKpiAttRate" class="text-sky-100">มา 0%</span>
+                    </div>
+                </div>
+                <div class="p-3.5 rounded-2xl bg-gradient-to-br from-purple-500 to-fuchsia-600 text-white shadow-md">
+                    <span class="text-[10px] text-purple-100 block">รายการเกินกำหนด</span>
+                    <h4 id="dashKpiOverdueCnt" class="text-lg sm:text-xl font-bold mt-1">0 เคส</h4>
+                    <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                        <span id="dashKpiOverdueAmt" class="bg-white/20 px-1.5 py-0.5 rounded-full">฿0</span>
+                        <span class="text-purple-100">Overdue</span>
+                    </div>
+                </div>
+                <div class="col-span-2 lg:col-span-1 p-3.5 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-md">
+                    <span class="text-[10px] text-emerald-100 block">ยอดชำระแล้วในรอบนี้</span>
+                    <h4 id="dashKpiMonthPaid" class="text-lg sm:text-xl font-bold mt-1">฿0</h4>
+                    <div class="flex items-center justify-between mt-1.5 text-[10px]">
+                        <span id="dashKpiStaff" class="bg-white/20 px-1.5 py-0.5 rounded-full">0 คน</span>
+                        <span id="dashKpiStaffSplit" class="text-emerald-100">จ่ายสำเร็จ</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Financial Analytics: Cost Breakdown & 7-Day Cashflow -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-5 glass-card p-4 rounded-3xl border border-indigo-100 shadow-sm space-y-3">
+                    <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="pie-chart" class="w-4 h-4 text-indigo-600"></i>
+                        สัดส่วนค่าใช้จ่ายเดือนนี้
+                    </h4>
+                    <div id="dashCostBreakdown" class="space-y-3"></div>
+                </div>
+
+                <div class="lg:col-span-7 glass-card p-4 rounded-3xl border border-indigo-100 shadow-sm">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="trending-up" class="w-4 h-4 text-emerald-600"></i>
+                            วิเคราะห์การเงินย้อนหลัง 7 วัน (ค่าแรง vs จ่ายจริง)
+                        </h4>
+                        <div class="flex items-center gap-3 text-[10px] font-semibold">
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400"></span>ค่าแรงรายวัน</span>
+                            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-500"></span>จ่ายจริง</span>
+                        </div>
+                    </div>
+                    <div id="dash7DayChart" class="h-44 flex items-end justify-between gap-2 pt-4 pb-2 px-2 border-b border-slate-100"></div>
+                </div>
+            </div>
+
+            <!-- Actionable Finance Lists: Top Unpaid & Recent Advances -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+                <div class="lg:col-span-7 glass-card p-4 rounded-3xl border border-rose-200/70 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="alert-circle" class="w-4 h-4 text-rose-500"></i>
+                            พนักงานที่มียอดคงค้างสุทธิสูงสุด
+                        </h4>
+                        <button onclick="switchTab('finance')" class="text-[11px] font-bold text-indigo-600 hover:underline">ดูทั้งหมด</button>
+                    </div>
+                    <div id="dashTopUnpaidList" class="divide-y divide-slate-100"></div>
+                </div>
+
+                <div class="lg:col-span-5 glass-card p-4 rounded-3xl border border-amber-200/70 shadow-sm space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                            <i data-lucide="hand-coins" class="w-4 h-4 text-amber-500"></i>
+                            รายการเบิกล่วงหน้าล่าสุด
+                        </h4>
+                        <button onclick="openAdvanceModal()" class="text-[11px] font-bold text-amber-600 hover:underline">+ เพิ่มเบิก</button>
+                    </div>
+                    <div id="dashRecentAdvancesList" class="divide-y divide-slate-100"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: BACK-OFFICE -->
+        <section id="view-backoffice" class="hidden space-y-4">
+            <div class="glass-card p-4 rounded-3xl border border-indigo-100 shadow-sm flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h3 class="font-bold text-slate-800 text-sm flex items-center gap-1.5">
+                        <i data-lucide="shield-check" class="w-4 h-4 text-indigo-600"></i>
+                        ระบบจัดการหลังบ้าน & ตารางสรุปรายงาน
+                    </h3>
+                    <div class="flex items-center gap-1.5 mt-0.5 text-[11px] text-slate-500">
+                        <span id="dbStatusDot" class="w-2 h-2 rounded-full bg-emerald-500"></span>
+                        <span id="dbStatusText">พร้อมเชื่อมต่อ Google Sheets & Drive</span>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <button onclick="openGasModal()" class="btn-interactive text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1.5 rounded-xl">ตั้งค่า URL</button>
+                    <button onclick="openPinSettingsModal()" class="btn-interactive text-[11px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 px-2.5 py-1.5 rounded-xl">เปลี่ยน PIN</button>
+                    <button onclick="lockBackOffice()" class="btn-interactive text-[11px] font-semibold bg-slate-100 text-slate-700 border border-slate-200 px-2.5 py-1.5 rounded-xl">ล็อกหลังบ้าน</button>
+                </div>
+            </div>
+
+            <!-- Employee Management -->
+            <div class="glass-card p-4 rounded-3xl border border-slate-200 shadow-sm space-y-3">
+                <div class="flex items-center justify-between">
+                    <h4 class="font-bold text-slate-800 text-sm">จัดการรายชื่อพนักงาน</h4>
+                    <button onclick="openEmployeeModal()" class="btn-interactive bg-indigo-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">+ เพิ่มพนักงาน</button>
+                </div>
+                <div id="adminEmployeeGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+            </div>
+
+            <!-- Monthly Summary Report Table -->
+            <div class="glass-card rounded-3xl border border-indigo-100 shadow-sm overflow-hidden">
+                <div class="p-4 bg-gradient-to-r from-indigo-50/80 to-fuchsia-50/60 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h4 class="font-bold text-slate-800 text-sm">ตารางสรุปรายงาน</h4>
+                        <span id="reportPeriodThaiBadge" class="inline-block mt-0.5 text-[10px] font-bold text-indigo-700 bg-white px-2 py-0.5 rounded-full border border-indigo-200">ประจำเดือน</span>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="reportFilterMode" onchange="onReportFilterModeChange()" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                            <option value="month">รายเดือน</option>
+                            <option value="range">ช่วงวันที่</option>
+                        </select>
+                        <div id="reportMonthControl" class="flex items-center gap-1.5">
+                            <select id="reportMonthSelect" onchange="renderBackOffice()" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"></select>
+                            <select id="reportYearSelect" onchange="renderBackOffice()" class="px-2.5 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold"></select>
+                        </div>
+                        <div id="reportRangeControl" class="hidden flex items-center gap-1.5">
+                            <input type="date" id="reportStartDate" onchange="renderBackOffice()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                            <span class="text-xs text-slate-400">ถึง</span>
+                            <input type="date" id="reportEndDate" onchange="renderBackOffice()" class="px-2 py-1.5 bg-white border border-slate-200 rounded-xl text-xs font-semibold">
+                        </div>
+                        <button onclick="exportMonthlyCSV()" class="btn-interactive bg-emerald-600 text-white text-[11px] font-bold px-3 py-1.5 rounded-xl">ส่งออก CSV</button>
+                    </div>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 border-b border-slate-100">
+                                <th class="py-2.5 px-3">พนักงาน</th>
+                                <th class="py-2.5 px-3">ประเภท</th>
+                                <th class="py-2.5 px-3 text-center">มา</th>
+                                <th class="py-2.5 px-3 text-center">ครึ่ง</th>
+                                <th class="py-2.5 px-3 text-center">หยุด/ลา</th>
+                                <th class="py-2.5 px-3 text-right">ค่าแรงรวม</th>
+                                <th class="py-2.5 px-3 text-right">จ่ายแล้ว</th>
+                                <th class="py-2.5 px-3 text-right">คงค้างสุทธิ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="monthlyReportTbody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Scroll-to-Top Button -->
+    <button id="scrollTopBtn" onclick="window.scrollTo({top: 0, behavior: 'smooth'})" class="btn-interactive hidden-btn fixed bottom-16 right-3 z-30 bg-indigo-600 text-white p-2 rounded-full shadow-lg">
+        <i data-lucide="arrow-up" class="w-3.5 h-3.5"></i>
+    </button>
+
+    <!-- ==================== MODALS ==================== -->
+
+    <!-- Attendance Detail Modal -->
+    <div id="attDetailModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div id="attModalAvatar" class="w-10 h-10 rounded-full bg-indigo-100 text-indigo-700 font-bold flex items-center justify-center overflow-hidden"></div>
+                    <div>
+                        <h3 id="attModalName" class="font-bold text-slate-800 text-sm">ชื่อพนักงาน</h3>
+                        <p id="attModalType" class="text-[11px] text-slate-500">ประเภท</p>
+                    </div>
+                </div>
+                <button onclick="closeModal('attDetailModal')" class="p-1.5 text-slate-400 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="selectAttModalStatus('present')" id="statusBtn-present" class="p-2.5 rounded-xl border text-xs font-semibold">มาเต็มวัน</button>
+                <button type="button" onclick="selectAttModalStatus('half')" id="statusBtn-half" class="p-2.5 rounded-xl border text-xs font-semibold">ครึ่งวัน/พิเศษ</button>
+                <button type="button" onclick="selectAttModalStatus('leave')" id="statusBtn-leave" class="p-2.5 rounded-xl border text-xs font-semibold">ลางาน</button>
+                <button type="button" onclick="selectAttModalStatus('absent')" id="statusBtn-absent" class="p-2.5 rounded-xl border text-xs font-semibold">หยุด/ขาด</button>
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-slate-600 block mb-1">ค่าแรงวันนี้ (บาท)</label>
+                <input type="number" id="attModalWageInput" min="0" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-fuchsia-700 flex items-center justify-between mb-1">
+                    <span>ค่า OT / ล่วงเวลา (บาท)</span>
+                    <span class="text-[10px] font-bold bg-fuchsia-50 text-fuchsia-600 px-2 py-0.5 rounded-full border border-fuchsia-200">+OT</span>
+                </label>
+                <input type="number" id="attModalOtInput" min="0" placeholder="0" class="w-full px-3 py-2 bg-fuchsia-50/50 border border-fuchsia-200 rounded-xl text-sm font-bold text-fuchsia-700">
+            </div>
+            <div>
+                <label class="text-xs font-semibold text-slate-600 block mb-1">หมายเหตุ</label>
+                <input type="text" id="attModalNoteInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+            </div>
+            <div class="flex items-center justify-between bg-emerald-50 p-2.5 rounded-xl border border-emerald-200">
+                <span class="text-xs font-bold text-emerald-900">จ่ายเงินสดวันนี้เลย?</span>
+                <input type="checkbox" id="attModalPaidToggle" class="w-4 h-4 accent-emerald-600">
+            </div>
+            <div class="flex gap-2">
+                <button onclick="closeModal('attDetailModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                <button onclick="saveAttDetailModal()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Payment & Smart Slip Modal (1 Slip -> 1+ People) -->
+    <div id="paymentModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 id="paymentModalTitle" class="font-bold text-slate-800 text-sm">บันทึกการจ่ายเงิน & แนบสลิป</h3>
+                <button onclick="closeModal('paymentModal')" class="p-1.5 text-slate-400 hover:bg-slate-100 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <form onsubmit="submitPaymentForm(event)" class="space-y-3">
+                <div>
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">แนบรูปสลิปโอนเงิน</label>
+                    <label class="flex flex-col items-center justify-center border-2 border-dashed border-slate-300 rounded-2xl p-3 cursor-pointer bg-slate-50">
+                        <i data-lucide="image-plus" class="w-5 h-5 text-slate-400 mb-1"></i>
+                        <span class="text-xs text-slate-600">แตะเพื่อเลือกรูปสลิป</span>
+                        <input type="file" id="paySlipInput" accept="image/*" onchange="handleSlipUpload(event)" class="hidden">
+                    </label>
+                    <div id="paySlipPreviewBox" class="hidden mt-2 relative rounded-xl overflow-hidden border border-slate-200">
+                        <img id="paySlipPreviewImg" src="" class="w-full max-h-36 object-contain bg-slate-100">
+                        <button type="button" onclick="clearSlipPreview()" class="absolute top-1.5 right-1.5 bg-rose-600 text-white p-1 rounded-full"><i data-lucide="x" class="w-3 h-3"></i></button>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">วันที่จ่ายเงิน</label>
+                    <input type="date" id="payDateInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                </div>
+
+                <!-- Dynamic Split Recipients (1 Slip -> 1+ People) -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold text-slate-700">ผู้รับเงินในสลิปนี้</span>
+                        <button type="button" onclick="addPaymentRecipientRow()" class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-2 py-1 rounded-lg">+ เพิ่มบุคคล</button>
+                    </div>
+                    <div id="payRecipientsList" class="space-y-2"></div>
+                </div>
+
+                <div>
+                    <label class="text-xs font-semibold text-slate-600 block mb-1">หมายเหตุ</label>
+                    <input type="text" id="payNoteInput" placeholder="เช่น โอนพร้อมเพย์, จ่ายเหมา" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                </div>
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('paymentModal')" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">ยืนยันบันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Advance Modal -->
+    <div id="advanceModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+            <h3 class="font-bold text-slate-800 text-sm">บันทึกเบิกล่วงหน้า</h3>
+            <form onsubmit="submitAdvanceForm(event)" class="space-y-3">
+                <select id="advEmpSelect" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold"></select>
+                <input type="date" id="advDateInput" required class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                <input type="number" id="advAmountInput" min="1" required placeholder="จำนวนเงิน (บาท)" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+                <input type="text" id="advNoteInput" placeholder="หมายเหตุ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('advanceModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Add/Edit Employee Modal -->
+    <div id="employeeModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl max-h-[90vh] overflow-y-auto space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 id="empModalTitle" class="font-bold text-slate-800 text-sm">เพิ่มพนักงานใหม่</h3>
+                <button onclick="closeModal('employeeModal')" class="p-1 text-slate-400 rounded-full"><i data-lucide="x" class="w-4 h-4"></i></button>
+            </div>
+            <div id="restoreInactiveEmpBox" class="hidden p-3 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-amber-900 flex items-center gap-1">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-amber-600"></i>
+                        เลือกพนักงานเก่าที่เคยถูกลบ
+                    </span>
+                    <span id="inactiveEmpCountBadge" class="text-[10px] font-bold bg-amber-200/70 text-amber-900 px-2 py-0.5 rounded-full">0 คน</span>
+                </div>
+                <div id="inactiveEmpList" class="space-y-1.5 max-h-36 overflow-y-auto pr-0.5"></div>
+            </div>
+            <form onsubmit="submitEmployeeForm(event)" class="space-y-3">
+                <input type="hidden" id="empEditId">
+                <div class="flex flex-col items-center">
+                    <label for="empAvatarInput" class="relative cursor-pointer">
+                        <div id="empAvatarPreview" class="w-16 h-16 rounded-full bg-indigo-50 border-2 border-dashed border-indigo-300 flex items-center justify-center overflow-hidden">
+                            <i data-lucide="camera" class="w-5 h-5 text-indigo-400"></i>
+                        </div>
+                        <input type="file" id="empAvatarInput" accept="image/*" onchange="handleEmpAvatarUpload(event)" class="hidden">
+                    </label>
+                    <button type="button" id="empRemoveAvatarBtn" onclick="clearEmpAvatar()" class="hidden text-[10px] text-rose-600 font-semibold mt-1">ลบรูป</button>
+                </div>
+                <input type="text" id="empNameInput" required placeholder="ชื่อพนักงาน" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                <select id="empTypeInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">
+                    <option value="daily">พนักงานรายวัน</option>
+                    <option value="salaried">พนักงานเงินเดือน</option>
+                </select>
+                <input type="number" id="empWageInput" min="0" required value="350" placeholder="ค่าแรง/เงินเดือน" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold">
+                <input type="text" id="empPhoneInput" placeholder="เบอร์โทร" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <input type="text" id="empNoteInput" placeholder="หมายเหตุ" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('employeeModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">บันทึก</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Edit Net Unpaid Balance Modal (Independent from Attendance) -->
+    <div id="editNetBalanceModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3">
+            <h3 id="editNetEmpName" class="font-bold text-slate-800 text-sm">แก้ไขยอดคงค้างสุทธิ</h3>
+            <p class="text-[11px] text-slate-500">ปรับยอดแยกอิสระ ไม่กระทบวันเช็กชื่อและประวัติจ่ายเงินจริง</p>
+            <form onsubmit="submitEditNetBalance(event)" class="space-y-3">
+                <input type="hidden" id="editNetEmpId">
+                <div class="bg-slate-50 p-3 rounded-xl text-xs space-y-1 border border-slate-200">
+                    <div class="flex justify-between"><span>ค่าแรงสะสม:</span><span id="editNetEarnedVal" class="font-bold">฿0</span></div>
+                    <div class="flex justify-between text-emerald-700"><span>จ่ายแล้ว:</span><span id="editNetPaidVal" class="font-bold">฿0</span></div>
+                    <div class="flex justify-between text-amber-700"><span>เบิกล่วงหน้า:</span><span id="editNetAdvVal" class="font-bold">฿0</span></div>
+                    <div class="flex justify-between text-rose-600 font-bold border-t pt-1"><span>คงค้างปัจจุบัน:</span><span id="editNetCurrentVal">฿0</span></div>
+                </div>
+                <div class="flex items-center justify-between">
+                    <label class="text-xs font-semibold">ยอดคงค้างใหม่ (บาท)</label>
+                    <button type="button" onclick="document.getElementById('editNetNewAmount').value = 0" class="text-[11px] font-bold text-emerald-600">ตั้งเป็น 0</button>
+                </div>
+                <input type="number" id="editNetNewAmount" min="0" required class="w-full px-3 py-2 bg-amber-50 border-2 border-amber-300 rounded-xl text-base font-bold text-rose-600">
+                <div class="flex gap-2">
+                    <button type="button" onclick="closeModal('editNetBalanceModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                    <button type="submit" class="flex-1 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold">บันทึกยอดใหม่</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Employee Detail Report Modal (Click from Summary Table) -->
+    <div id="empDetailReportModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+            <div class="p-4 bg-gradient-to-r from-indigo-600 via-purple-600 to-fuchsia-600 text-white flex items-center justify-between">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div id="detailEmpAvatar" class="w-12 h-12 rounded-2xl bg-white/20 border-2 border-white/60 flex items-center justify-center overflow-hidden shrink-0 shadow-md"></div>
+                    <div class="min-w-0">
+                        <h3 id="detailEmpName" class="font-bold text-base truncate">ชื่อพนักงาน</h3>
+                        <div class="flex items-center gap-1.5 mt-0.5">
+                            <span id="detailEmpTypeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/25">ประเภท</span>
+                            <span id="detailEmpWageText" class="text-[11px] text-indigo-100">฿0</span>
+                        </div>
+                    </div>
+                </div>
+                <button onclick="closeModal('empDetailReportModal')" class="p-1.5 bg-white/15 hover:bg-white/25 rounded-full transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4">
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                    <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-100">
+                        <span class="text-[10px] font-semibold text-sky-600 block">ค่าแรงสะสม</span>
+                        <span id="detailEmpEarned" class="text-sm font-bold text-sky-900">฿0</span>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+                        <span class="text-[10px] font-semibold text-emerald-600 block">จ่ายแล้ว</span>
+                        <span id="detailEmpPaid" class="text-sm font-bold text-emerald-900">฿0</span>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-100">
+                        <span class="text-[10px] font-semibold text-amber-600 block">เบิกล่วงหน้า</span>
+                        <span id="detailEmpAdv" class="text-sm font-bold text-amber-900">฿0</span>
+                    </div>
+                    <div class="p-2.5 rounded-2xl bg-rose-50 border border-rose-200">
+                        <span class="text-[10px] font-semibold text-rose-600 block">คงค้างสุทธิ</span>
+                        <span id="detailEmpUnpaid" class="text-sm font-bold text-rose-700">฿0</span>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="calendar-check" class="w-3.5 h-3.5 text-indigo-500"></i> ประวัติการเช็กชื่อในช่วงที่เลือก
+                    </h4>
+                    <div id="detailEmpAttList" class="divide-y divide-slate-100 border border-slate-100 rounded-2xl max-h-40 overflow-y-auto bg-slate-50/50"></div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <h4 class="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                        <i data-lucide="receipt" class="w-3.5 h-3.5 text-emerald-500"></i> ประวัติการจ่ายเงิน & สลิป
+                    </h4>
+                    <div id="detailEmpPayList" class="divide-y divide-slate-100 border border-slate-100 rounded-2xl max-h-40 overflow-y-auto bg-slate-50/50"></div>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button id="detailEmpPayBtn" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold shadow-sm">
+                        จ่ายเงิน / แนบสลิป
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slip Viewer Modal -->
+    <div id="slipViewerModal" class="modal-backdrop fixed inset-0 z-[60] bg-slate-900/75 flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-4 shadow-2xl space-y-3">
+            <h3 id="slipViewerTitle" class="font-bold text-slate-800 text-xs">หลักฐานสลิปโอนเงิน</h3>
+            <img id="slipViewerImg" src="" referrerpolicy="no-referrer" class="w-full max-h-[60vh] object-contain rounded-xl bg-slate-100">
+            <button onclick="closeModal('slipViewerModal')" class="w-full py-2 rounded-xl bg-slate-800 text-white text-xs font-bold">ปิด</button>
+        </div>
+    </div>
+
+    <!-- PIN Modals -->
+    <div id="pinModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-xs w-full p-5 text-center space-y-3 shadow-2xl">
+            <h3 class="font-bold text-slate-800 text-sm">กรอกรหัส PIN หลังบ้าน (เริ่มต้น 1234)</h3>
+            <input type="password" id="pinInput" maxlength="4" inputmode="numeric" onkeydown="if(event.key==='Enter') verifyPin()" class="w-full text-center tracking-[0.5em] text-lg font-bold py-2 bg-slate-50 border border-slate-200 rounded-xl">
+            <div class="flex gap-2">
+                <button onclick="closeModal('pinModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                <button onclick="verifyPin()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">ยืนยัน</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="pinSettingsModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-xs w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-slate-800 text-sm">เปลี่ยนรหัส PIN 4 หลัก</h3>
+            <input type="text" id="newPinInput" maxlength="4" inputmode="numeric" class="w-full text-center tracking-[0.4em] text-lg font-bold py-2 bg-slate-50 border border-slate-200 rounded-xl">
+            <div class="flex gap-2">
+                <button onclick="closeModal('pinSettingsModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ยกเลิก</button>
+                <button onclick="saveNewPin()" class="flex-1 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold">บันทึก</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- GAS Connection Modal -->
+    <div id="gasModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+            <h3 class="font-bold text-slate-800 text-sm">เชื่อมต่อ Google Apps Script URL</h3>
+            <input type="url" id="gasUrlInput" class="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-mono">
+            <div class="flex gap-2">
+                <button onclick="closeModal('gasModal')" class="flex-1 py-2 rounded-xl bg-slate-100 text-xs font-semibold">ปิด</button>
+                <button onclick="saveGasCredentials()" class="flex-1 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">บันทึก & ซิงก์</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Summary Modal -->
+    <div id="attSummaryModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-md w-full p-5 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-2xl bg-emerald-100 text-emerald-600 flex items-center justify-center shadow-sm att-check-badge">
+                        <i data-lucide="check-circle-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-emerald-700 text-sm">บันทึกข้อมูลเรียบร้อยแล้ว!</h3>
+                        <p id="attSummarySub" class="text-[11px] text-slate-500">รายชื่อพนักงานที่มาทำงาน</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('attSummaryModal')" class="p-1.5 text-slate-400 hover:bg-slate-100 rounded-full">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="attSummaryBody" class="bg-gradient-to-br from-emerald-50/70 via-white to-teal-50/60 border border-emerald-100 p-3 rounded-2xl max-h-72 overflow-y-auto"></div>
+            <button onclick="closeModal('attSummaryModal')" class="btn-interactive w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold shadow-md">ตกลง</button>
+        </div>
+    </div>
+
+    <!-- ==================== SCRIPT ==================== -->
+    <script>
+        const DEFAULT_GAS_WEBAPP_URL = 'https://script.google.com/macros/s/AKfycbyxqZRENq7rWGOQw-kRKux68yrSSwlm8n74qSWeTtU6b7ioYh7terNlc4r0_EqZNW6Q7w/exec';
+        let gasWebAppUrl = localStorage.getItem('emp_gas_webapp_url') || DEFAULT_GAS_WEBAPP_URL;
+
+        const DEFAULT_EMPLOYEES = [
+            { id: 'emp_nim', name: 'หนิม', type: 'salaried', base_wage: 12000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_cherry', name: 'เชอร์รี่', type: 'salaried', base_wage: 12000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_ying', name: 'หญิง', type: 'salaried', base_wage: 12000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_tu', name: 'ตู่', type: 'salaried', base_wage: 12000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_yaikhan', name: 'ยายคาร', type: 'salaried', base_wage: 10000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_yaisai', name: 'ยายใส', type: 'salaried', base_wage: 10000, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_peena', name: 'ปี้นา', type: 'daily', base_wage: 350, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_peetiw', name: 'ปี้ติ๋ว', type: 'daily', base_wage: 350, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 },
+            { id: 'emp_talert', name: 'ตาเลิศ', type: 'daily', base_wage: 350, phone: '', note: '', avatar: '', active: true, manual_unpaid_adjustment: 0 }
+        ];
+
+        const THAI_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+        const AVATAR_PALETTES = ['from-pink-500 to-rose-500', 'from-purple-500 to-indigo-600', 'from-sky-500 to-blue-600', 'from-teal-500 to-emerald-600', 'from-amber-500 to-orange-600'];
+
+        let state = {
+            currentDate: getLocalTodayISO(),
+            currentTab: 'attendance',
+            adminUnlocked: false,
+            pin: localStorage.getItem('emp_admin_pin') !== null ? localStorage.getItem('emp_admin_pin') : '1234',
+            soundEnabled: localStorage.getItem('emp_sound_enabled') !== 'false',
+            employees: [],
+            attendance: [],
+            payments: [],
+            advances: [],
+            selectedUnpaidEmpIds: new Set(),
+            currentSlipBase64: '',
+            currentEmpAvatarBase64: '',
+            editingAttEmpId: null,
+            editingAttStatus: 'present'
+        };
+
+        const NAV_ITEMS = [
+            { id: 'attendance', label: 'เช็กชื่อ', icon: 'user-check' },
+            { id: 'finance', label: 'การเงิน/สลิป', icon: 'wallet' },
+            { id: 'dashboard', label: 'แดชบอร์ด', icon: 'bar-chart-3' },
+            { id: 'backoffice', label: 'หลังบ้าน', icon: 'shield-check' }
+        ];
+
+        function initDynamicTopNav() {
+            const mount = document.getElementById('jsTopNavMount');
+            if (!mount) return;
+            const nav = document.createElement('nav');
+            nav.className = 'js-nav-shell';
+            const pill = document.createElement('div');
+            pill.id = 'navActivePill';
+            pill.className = 'js-nav-pill';
+            nav.appendChild(pill);
+
+            NAV_ITEMS.forEach(item => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `tab-${item.id}`;
+                btn.dataset.tab = item.id;
+                btn.className = `js-nav-btn ${state.currentTab === item.id ? 'is-active' : ''}`;
+                btn.innerHTML = `<i data-lucide="${item.icon}" class="w-3.5 h-3.5 shrink-0"></i><span>${item.label}</span>`;
+                btn.addEventListener('click', () => switchTab(item.id));
+                nav.appendChild(btn);
+            });
+            mount.innerHTML = '';
+            mount.appendChild(nav);
+            lucide.createIcons();
+            requestAnimationFrame(() => positionNavPill(state.currentTab, true));
+            window.addEventListener('resize', () => positionNavPill(state.currentTab, true));
+        }
+
+        function positionNavPill(tabName, instant = false) {
+            const pill = document.getElementById('navActivePill');
+            const activeBtn = document.getElementById(`tab-${tabName}`);
+            if (!pill || !activeBtn) return;
+            pill.style.transition = instant ? 'none' : 'transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1), width 0.32s cubic-bezier(0.34, 1.4, 0.64, 1)';
+            pill.style.width = `${activeBtn.offsetWidth}px`;
+            pill.style.transform = `translate3d(${activeBtn.offsetLeft}px, 0, 0)`;
+            document.querySelectorAll('.js-nav-btn').forEach(b => b.classList.toggle('is-active', b.dataset.tab === tabName));
+        }
+
+        function normalizeDriveImageUrl(url) {
+            if (!url) return '';
+            const s = String(url).trim();
+            if (s.startsWith('data:image')) return s;
+            const idMatch = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/) || s.match(/\/file\/d\/([a-zA-Z0-9_-]{10,})/);
+            if (idMatch && s.includes('drive.google.com')) {
+                return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w400`;
+            }
+            return s;
+        }
+
+        function deduplicateEmployees(list) {
+            const seen = new Map();
+            (list || []).forEach(emp => {
+                if (!emp || !emp.id) return;
+                seen.set(emp.id, emp);
+            });
+            return Array.from(seen.values());
+        }
+
+        function getLocalTodayISO() {
+            const now = new Date();
+            return new Date(now - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        }
+
+        function initThaiReportSelectors() {
+            const mSel = document.getElementById('reportMonthSelect');
+            const ySel = document.getElementById('reportYearSelect');
+            const now = new Date();
+            mSel.innerHTML = THAI_MONTHS.map((m, i) => `<option value="${String(i + 1).padStart(2, '0')}">${m}</option>`).join('');
+            const curY = now.getFullYear();
+            ySel.innerHTML = [curY - 1, curY, curY + 1].map(y => `<option value="${y}">${y + 543}</option>`).join('');
+            mSel.value = state.currentDate.slice(5, 7);
+            ySel.value = state.currentDate.slice(0, 4);
+            document.getElementById('reportStartDate').value = state.currentDate.slice(0, 7) + '-01';
+            document.getElementById('reportEndDate').value = state.currentDate;
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('mainDatePicker').value = state.currentDate;
+            document.getElementById('mainDatePicker').addEventListener('change', e => { if (e.target.value) setDate(e.target.value); });
+            updateThaiDateLabel();
+            initDynamicTopNav();
+            initThaiReportSelectors();
+            enhanceAllModalsWithJS();
+            attachSmartNumericInputs();
+            updateSoundUI();
+            loadFromLocalCache();
+            renderAll();
+            await syncFromGoogleSheets(false);
+        });
+
+        function loadFromLocalCache() {
+            try {
+                const emps = localStorage.getItem('emp_cache_employees');
+                state.employees = emps ? JSON.parse(emps) : JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+                state.attendance = JSON.parse(localStorage.getItem('emp_cache_attendance') || '[]');
+                // ตอนเริ่มเข้าเว็บ ให้หน้าเช็กชื่อของวันปัจจุบันเริ่มที่สถานะ "ยังไม่เช็กชื่อ" ทุกคน
+                const todayISO = getLocalTodayISO();
+                state.attendance = state.attendance.filter(a => a.work_date !== todayISO);
+                state.payments = JSON.parse(localStorage.getItem('emp_cache_payments') || '[]');
+                state.advances = JSON.parse(localStorage.getItem('emp_cache_advances') || '[]');
+            } catch (e) {
+                state.employees = JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
+            }
+        }
+
+        function saveToLocalCache() {
+            try {
+                localStorage.setItem('emp_cache_employees', JSON.stringify(state.employees));
+                localStorage.setItem('emp_cache_attendance', JSON.stringify(state.attendance));
+                localStorage.setItem('emp_cache_payments', JSON.stringify(state.payments));
+                localStorage.setItem('emp_cache_advances', JSON.stringify(state.advances));
+            } catch (e) {}
+        }
+
+        function setRealtimeStatus(mode, text) {
+            const dot = document.getElementById('realtimeSaveDot');
+            const lbl = document.getElementById('realtimeSaveText');
+            if (!dot || !lbl) return;
+            lbl.textContent = text;
+            dot.className = 'w-1.5 h-1.5 rounded-full ' + (mode === 'syncing' ? 'bg-sky-500 animate-ping' : mode === 'error' ? 'bg-rose-500' : 'bg-emerald-500');
+        }
+
+        async function syncFromGoogleSheets(showNotify = true) {
+            if (!gasWebAppUrl) return;
+            setRealtimeStatus('syncing', 'กำลังซิงก์...');
+            const icon = document.getElementById('syncSpinIcon');
+            if (icon) icon.classList.add('animate-spin');
+            try {
+                const res = await fetch(gasWebAppUrl, { method: 'GET' });
+                const data = await res.json();
+                if (data.status === 'ok') {
+                    const localEmpAdjMap = new Map();
+                    state.employees.forEach(e => { if (e && e.id) localEmpAdjMap.set(e.id, Number(e.manual_unpaid_adjustment || 0)); });
+                    if (Array.isArray(data.employees) && data.employees.length > 0) {
+                        state.employees = deduplicateEmployees(data.employees.map(e => {
+                            const hasServerAdj = e.manual_unpaid_adjustment !== undefined && e.manual_unpaid_adjustment !== '' && e.manual_unpaid_adjustment !== null;
+                            const resolvedAdj = hasServerAdj ? Number(e.manual_unpaid_adjustment || 0) : (localEmpAdjMap.get(e.id) || 0);
+                            return {
+                                ...e,
+                                base_wage: Number(e.base_wage || 0),
+                                avatar: normalizeDriveImageUrl(e.avatar || ''),
+                                active: e.active === false || e.active === 'false' || e.active === 'FALSE' ? false : true,
+                                manual_unpaid_adjustment: resolvedAdj
+                            };
+                        }));
+                    }
+                    state.attendance = (data.attendance || []).map(a => ({ ...a, wage: Number(a.wage || 0), paid_direct: a.paid_direct === true || a.paid_direct === 'true' }));
+                    state.payments = (data.payments || []).map(p => ({ ...p, amount: Number(p.amount || 0), slip_image: normalizeDriveImageUrl(p.slip_image || '') }));
+                    state.advances = (data.advances || []).map(ad => ({ ...ad, amount: Number(ad.amount || 0) }));
+                    saveToLocalCache();
+                    renderAll();
+                    setRealtimeStatus('online', `ซิงก์ล่าสุด ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`);
+                    setDbStatus('online', 'Google Sheets & Drive ออนไลน์');
+                    if (showNotify) showToast('ซิงก์ข้อมูลสำเร็จ', 'success');
+                }
+            } catch (err) {
+                setRealtimeStatus('error', 'ออฟไลน์ (เก็บในเครื่อง)');
+                setDbStatus('error', 'ออฟไลน์');
+                if (showNotify) showToast('เชื่อมต่อ Google Sheets ไม่ได้', 'error');
+            } finally {
+                if (icon) icon.classList.remove('animate-spin');
+            }
+        }
+
+        async function pushAllStateToGoogleSheets(silent = false) {
+            saveToLocalCache();
+            if (!gasWebAppUrl) return;
+            setRealtimeStatus('syncing', 'กำลังบันทึก...');
+            try {
+                const res = await fetch(gasWebAppUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'syncAll',
+                        employees: state.employees,
+                        attendance: state.attendance,
+                        payments: state.payments,
+                        advances: state.advances
+                    })
+                });
+                const result = await res.json();
+                if (result.status === 'ok') {
+                    const localEmpAdjMap = new Map();
+                    state.employees.forEach(e => { if (e && e.id) localEmpAdjMap.set(e.id, Number(e.manual_unpaid_adjustment || 0)); });
+                    if (Array.isArray(result.employees)) {
+                        state.employees = deduplicateEmployees(result.employees.map(e => {
+                            const hasServerAdj = e.manual_unpaid_adjustment !== undefined && e.manual_unpaid_adjustment !== '' && e.manual_unpaid_adjustment !== null;
+                            const resolvedAdj = hasServerAdj ? Number(e.manual_unpaid_adjustment || 0) : (localEmpAdjMap.get(e.id) || 0);
+                            return {
+                                ...e,
+                                base_wage: Number(e.base_wage || 0),
+                                avatar: normalizeDriveImageUrl(e.avatar || ''),
+                                active: e.active === false || e.active === 'false' ? false : true,
+                                manual_unpaid_adjustment: resolvedAdj
+                            };
+                        }));
+                    }
+                    if (Array.isArray(result.payments)) {
+                        state.payments = result.payments.map(p => ({ ...p, amount: Number(p.amount || 0), slip_image: normalizeDriveImageUrl(p.slip_image || '') }));
+                    }
+                    saveToLocalCache();
+                    setRealtimeStatus('online', `บันทึกแล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`);
+                    if (!silent) showToast('บันทึกขึ้น Google Sheets เรียบร้อย', 'success');
+                }
+            } catch (e) {
+                setRealtimeStatus('error', 'บันทึกในเครื่องแล้ว');
+            }
+        }
+
+        function setDbStatus(status, text) {
+            const lbl = document.getElementById('dbStatusText');
+            const dot = document.getElementById('dbStatusDot');
+            if (!lbl || !dot) return;
+            lbl.textContent = text;
+            dot.className = 'w-2 h-2 rounded-full ' + (status === 'online' ? 'bg-emerald-500' : 'bg-rose-500');
+        }
+
+        function getActiveEmployees() { return state.employees.filter(e => e.active !== false); }
+        function getInactiveEmployees() { return state.employees.filter(e => e.active === false); }
+        function isEmployeeActive(emp) {
+            if (!emp) return false;
+            return !(emp.active === false || emp.active === 'false' || emp.active === 'FALSE' || emp.active === 0 || emp.active === '0');
+        }
+        function getAttendanceRecord(empId, dateStr = state.currentDate) {
+            return state.attendance.find(a => a.emp_id === empId && a.work_date === dateStr) || null;
+        }
+
+        function getEmployeeUnpaidSummary(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return { earned: 0, paid: 0, advances: 0, manualAdj: 0, netUnpaid: 0, unpaidDays: [] };
+            const empAtts = state.attendance.filter(a => a.emp_id === empId && (a.status === 'present' || a.status === 'half'));
+            let earned = 0;
+            let paidDirect = 0;
+            const unpaidDays = [];
+            empAtts.forEach(a => {
+                const savedWage = Number(a.wage || 0);
+                const ot = Number(a.ot_amount || 0);
+                const baseDay = emp.type === 'daily'
+                    ? Number(emp.base_wage || 0)
+                    : Math.round(Number(emp.base_wage || 0) / 30);
+                const rowWage = savedWage > 0
+                    ? savedWage + ot
+                    : (a.status === 'present' ? baseDay + ot : Math.round(baseDay / 2) + ot);
+                if (!a.paid_direct) {
+                    earned += rowWage;
+                    if (rowWage > 0) unpaidDays.push(a);
+                } else {
+                    paidDirect += rowWage;
+                }
+            });
+            const paid = state.payments.filter(p => p.emp_id === empId).reduce((s, p) => s + Number(p.amount), 0) + paidDirect;
+            const advances = state.advances.filter(ad => ad.emp_id === empId).reduce((s, ad) => s + Number(ad.amount), 0);
+            const manualAdj = Number(emp.manual_unpaid_adjustment || 0);
+            const netUnpaid = Math.max(0, earned - (paid - paidDirect) - advances + manualAdj);
+            return { earned, paid, advances, manualAdj, netUnpaid, unpaidDays };
+        }
+
+        function getAvatarGradient(empId) {
+            let h = 0;
+            for (let i = 0; i < empId.length; i++) h = empId.charCodeAt(i) + ((h << 5) - h);
+            return AVATAR_PALETTES[Math.abs(h) % AVATAR_PALETTES.length];
+        }
+
+        function renderAvatarContent(emp, textClass = 'text-lg') {
+            const initial = emp && emp.name ? emp.name.charAt(0) : '?';
+            const src = emp && emp.avatar ? normalizeDriveImageUrl(emp.avatar) : '';
+            if (src) {
+                return `<img src="${src}" referrerpolicy="no-referrer" alt="${emp.name}" class="w-full h-full object-cover" onerror="this.style.display='none';this.nextElementSibling.style.display='inline'"><span class="${textClass} font-bold" style="display:none">${initial}</span>`;
+            }
+            return `<span class="${textClass} font-bold">${initial}</span>`;
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'backoffice' && state.pin && !state.adminUnlocked) {
+                document.getElementById('pinInput').value = '';
+                openModal('pinModal');
+                return;
+            }
+            state.currentTab = tabName;
+            ['attendance', 'finance', 'dashboard', 'backoffice'].forEach(t => {
+                document.getElementById('view-' + t).classList.toggle('hidden', t !== tabName);
+            });
+            positionNavPill(tabName, false);
+            renderAll();
+        }
+
+        function setDate(dateStr) {
+            state.currentDate = dateStr;
+            document.getElementById('mainDatePicker').value = dateStr;
+            updateThaiDateLabel();
+            renderAll();
+        }
+        function setToday() { setDate(getLocalTodayISO()); }
+        function changeDate(delta) {
+            const d = new Date(state.currentDate + 'T00:00:00');
+            d.setDate(d.getDate() + delta);
+            setDate(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`);
+        }
+        function updateThaiDateLabel() {
+            const d = new Date(state.currentDate + 'T00:00:00');
+            document.getElementById('thaiDateLabel').textContent = `${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`;
+        }
+
+        function renderAll() {
+            renderAttendanceView();
+            renderFinanceView();
+            renderDashboardView();
+            if (state.currentTab === 'backoffice') renderBackOffice();
+            lucide.createIcons();
+        }
+
+        // ========== ATTENDANCE ==========
+        let pressTimer = null;
+        let longPressed = false;
+
+        function buildProfileCardHTML(emp) {
+            const rec = getAttendanceRecord(emp.id);
+            const status = rec ? rec.status : 'unchecked';
+            let cardBg = 'bg-white border-slate-200';
+            let ringClass = `border-white bg-gradient-to-br ${getAvatarGradient(emp.id)} text-white opacity-90`;
+            let badge = `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">ยังไม่เช็กชื่อ</span>`;
+            let sub = emp.type === 'daily' ? `฿${emp.base_wage}/วัน` : `฿${Math.round(emp.base_wage / 30)}/วัน`;
+            const otAmt = rec ? Number(rec.ot_amount || 0) : 0;
+            const otTag = otAmt > 0 ? `<span class="ot-badge absolute top-1.5 right-1.5 z-10">+OT ฿${otAmt}</span>` : '';
+            if (status === 'present') {
+                cardBg = 'bg-emerald-50/90 border-emerald-400';
+                ringClass = 'border-emerald-500 bg-gradient-to-br from-emerald-500 to-teal-600 text-white';
+                badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-600 text-white">มาเต็มวัน</span>`;
+                sub = emp.type === 'daily' ? `+฿${Number(rec.wage || 0) + otAmt}` : (otAmt > 0 ? `มา (+OT ฿${otAmt})` : 'มาทำงาน');
+            } else if (status === 'half') {
+                cardBg = 'bg-amber-50/90 border-amber-400';
+                ringClass = 'border-amber-500 bg-gradient-to-br from-amber-400 to-orange-500 text-white';
+                badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-white">ครึ่งวัน/พิเศษ</span>`;
+                sub = `+฿${Number(rec.wage || 0) + otAmt}`;
+            } else if (status === 'leave') {
+                cardBg = 'bg-indigo-50/90 border-indigo-300';
+                ringClass = 'border-indigo-400 bg-indigo-100 text-indigo-700';
+                badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ลางาน</span>`;
+                sub = 'ลา';
+            } else if (status === 'absent') {
+                cardBg = 'bg-rose-50/90 border-rose-300';
+                ringClass = 'border-rose-400 bg-rose-100 text-rose-700';
+                badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">หยุด/ขาด</span>`;
+                sub = 'หยุด';
+            }
+            return `
+                <div id="profile-card-${emp.id}"
+                     onclick="spawnCardRipple(event, this); onProfileCardClick('${emp.id}')"
+                     onmousedown="startHold('${emp.id}')" onmouseup="cancelHold('${emp.id}')" onmouseleave="cancelHold('${emp.id}')"
+                     ontouchstart="startHold('${emp.id}')" ontouchend="cancelHold('${emp.id}')" ontouchmove="cancelHold('${emp.id}')"
+                     class="profile-card relative overflow-hidden flex flex-col items-center p-3 rounded-2xl border-2 cursor-pointer ${cardBg}">
+                    <button type="button"
+                            title="นำออกจากหน้าเช็กชื่อ (กู้คืนได้ในปุ่มเพิ่มพนักงาน)"
+                            onclick="event.stopPropagation(); deactivateEmployee('${emp.id}')"
+                            onmousedown="event.stopPropagation()" ontouchstart="event.stopPropagation()"
+                            class="absolute top-1.5 left-1.5 z-20 p-1 rounded-full bg-white/90 text-rose-500 hover:bg-rose-500 hover:text-white border border-rose-200 shadow-sm transition">
+                        <i data-lucide="trash-2" class="w-3 h-3"></i>
+                    </button>
+                    ${otTag}
+                    <div class="relative mb-1.5">
+                        <svg class="hold-ring-svg" viewBox="0 0 92 92">
+                            <defs>
+                                <linearGradient id="holdGrad-${emp.id}" x1="0%" y1="0%" x2="100%" y2="100%">
+                                    <stop offset="0%" stop-color="#10b981"/>
+                                    <stop offset="50%" stop-color="#6366f1"/>
+                                    <stop offset="100%" stop-color="#ec4899"/>
+                                </linearGradient>
+                            </defs>
+                            <circle class="hold-ring-circle" cx="46" cy="46" r="42" fill="none" stroke="url(#holdGrad-${emp.id})" stroke-width="5" stroke-linecap="round"/>
+                        </svg>
+                        <div class="w-14 h-14 rounded-full border-2 flex items-center justify-center overflow-hidden ${ringClass}">
+                            ${renderAvatarContent(emp)}
+                        </div>
+                    </div>
+                    <div class="font-bold text-slate-800 text-xs truncate w-full text-center relative z-10">${emp.name}</div>
+                    <div class="text-[10px] font-semibold text-slate-500 mb-1 relative z-10">${sub}</div>
+                    <div class="relative z-10">${badge}</div>
+                </div>
+            `;
+        }
+
+        function spawnCardRipple(ev, card) {
+            if (!card) return;
+            const rect = card.getBoundingClientRect();
+            const ripple = document.createElement('span');
+            ripple.className = 'card-ripple';
+            const size = Math.max(rect.width, rect.height);
+            const x = (ev.clientX || (rect.left + rect.width / 2)) - rect.left - size / 2;
+            const y = (ev.clientY || (rect.top + rect.height / 2)) - rect.top - size / 2;
+            ripple.style.width = ripple.style.height = `${size}px`;
+            ripple.style.left = `${x}px`;
+            ripple.style.top = `${y}px`;
+            card.appendChild(ripple);
+            setTimeout(() => ripple.remove(), 600);
+        }
+
+        function startHold(empId) {
+            longPressed = false;
+            clearTimeout(pressTimer);
+            const card = document.getElementById(`profile-card-${empId}`);
+            if (card) card.classList.add('is-holding');
+            pressTimer = setTimeout(() => {
+                longPressed = true;
+                if (card) card.classList.remove('is-holding');
+                openAttDetailModal(empId);
+            }, 500);
+        }
+        function cancelHold(empId) {
+            clearTimeout(pressTimer);
+            if (empId) {
+                const card = document.getElementById(`profile-card-${empId}`);
+                if (card) card.classList.remove('is-holding');
+            } else {
+                document.querySelectorAll('.profile-card.is-holding').forEach(el => el.classList.remove('is-holding'));
+            }
+        }
+
+        function openAttDetailModal(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            state.editingAttEmpId = empId;
+            const rec = getAttendanceRecord(empId);
+            document.getElementById('attModalName').textContent = emp.name;
+            document.getElementById('attModalType').textContent = emp.type === 'daily' ? `รายวัน ฿${emp.base_wage}` : `เงินเดือน ฿${emp.base_wage}`;
+            document.getElementById('attModalAvatar').innerHTML = renderAvatarContent(emp, 'text-sm');
+            document.getElementById('attModalWageInput').value = rec ? rec.wage : (emp.type === 'daily' ? emp.base_wage : 0);
+            document.getElementById('attModalOtInput').value = rec ? Number(rec.ot_amount || 0) : 0;
+            document.getElementById('attModalNoteInput').value = rec ? (rec.note || '') : '';
+            document.getElementById('attModalPaidToggle').checked = rec ? Boolean(rec.paid_direct) : false;
+            selectAttModalStatus(rec ? rec.status : 'present', false);
+            openModal('attDetailModal');
+        }
+        function selectAttModalStatus(status, autoAdjustWage = true) {
+            state.editingAttStatus = status || 'present';
+            ['present', 'half', 'leave', 'absent'].forEach(st => {
+                const btn = document.getElementById(`statusBtn-${st}`);
+                if (!btn) return;
+                const isActive = st === state.editingAttStatus;
+                btn.className = isActive
+                    ? 'p-2.5 rounded-xl border-2 text-xs font-bold transition ' + (
+                        st === 'present' ? 'bg-emerald-50 border-emerald-500 text-emerald-700' :
+                        st === 'half' ? 'bg-amber-50 border-amber-500 text-amber-700' :
+                        st === 'leave' ? 'bg-indigo-50 border-indigo-500 text-indigo-700' :
+                        'bg-rose-50 border-rose-500 text-rose-700'
+                    )
+                    : 'p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-600 text-xs font-semibold hover:bg-slate-100 transition';
+            });
+            if (autoAdjustWage && state.editingAttEmpId) {
+                const emp = state.employees.find(e => e.id === state.editingAttEmpId);
+                const wageInput = document.getElementById('attModalWageInput');
+                if (emp && wageInput) {
+                    if (emp.type === 'daily') {
+                        wageInput.value = state.editingAttStatus === 'present'
+                            ? Number(emp.base_wage || 0)
+                            : state.editingAttStatus === 'half'
+                                ? Math.round(Number(emp.base_wage || 0) / 2)
+                                : 0;
+                    } else {
+                        wageInput.value = 0;
+                    }
+                }
+            }
+        }
+        function saveAttDetailModal() {
+            const empId = state.editingAttEmpId;
+            if (!empId) return;
+            const wage = Math.max(0, Number(document.getElementById('attModalWageInput').value || 0));
+            const otAmount = Math.max(0, Number(document.getElementById('attModalOtInput').value || 0));
+            const note = (document.getElementById('attModalNoteInput').value || '').trim();
+            const paidDirect = Boolean(document.getElementById('attModalPaidToggle').checked);
+            const status = state.editingAttStatus || 'present';
+            const idx = state.attendance.findIndex(a => a.emp_id === empId && a.work_date === state.currentDate);
+            const record = {
+                id: idx !== -1 ? state.attendance[idx].id : ('att_' + Date.now() + '_' + empId),
+                emp_id: empId,
+                work_date: state.currentDate,
+                status,
+                wage,
+                ot_amount: otAmount,
+                note,
+                paid_direct: paidDirect,
+                updated_at: new Date().toISOString()
+            };
+            if (idx === -1) state.attendance.push(record);
+            else state.attendance[idx] = { ...state.attendance[idx], ...record };
+            closeModal('attDetailModal');
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+            showToast('บันทึกรายละเอียดเรียบร้อยแล้ว', 'success');
+        }
+        function renderAttendanceView() {
+            const active = getActiveEmployees();
+            const daily = active.filter(e => e.type === 'daily');
+            const salaried = active.filter(e => e.type === 'salaried');
+
+            const dailyGrid = document.getElementById('dailyGrid');
+            const salariedGrid = document.getElementById('salariedGrid');
+            if (dailyGrid) dailyGrid.innerHTML = daily.map(buildProfileCardHTML).join('');
+            if (salariedGrid) salariedGrid.innerHTML = salaried.map(buildProfileCardHTML).join('');
+
+            const dailyAtts = daily.map(e => getAttendanceRecord(e.id)).filter(Boolean);
+            const dailyPresent = dailyAtts.filter(a => a.status === 'present' || a.status === 'half').length;
+            const dailyWageTotal = dailyAtts.reduce((s, a) => s + Number(a.wage || 0) + Number(a.ot_amount || 0), 0);
+            const dChip = document.getElementById('dailySummaryChip');
+            const dWage = document.getElementById('dailyTotalWageLabel');
+            if (dChip) dChip.textContent = `มา ${dailyPresent}/${daily.length}`;
+            if (dWage) dWage.textContent = `฿${dailyWageTotal.toLocaleString()}`;
+
+            const salAtts = salaried.map(e => getAttendanceRecord(e.id)).filter(Boolean);
+            const salPresent = salAtts.filter(a => a.status === 'present' || a.status === 'half').length;
+            const sChip = document.getElementById('salariedSummaryChip');
+            if (sChip) sChip.textContent = `มา ${salPresent}/${salaried.length}`;
+        }
+        function onProfileCardClick(empId) {
+            if (longPressed) { longPressed = false; return; }
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            const order = ['present', 'half', 'absent', 'unchecked'];
+            const rec = getAttendanceRecord(empId);
+            const curStatus = rec ? rec.status : 'unchecked';
+            const nextStatus = order[(order.indexOf(curStatus) + 1) % order.length];
+            const idx = state.attendance.findIndex(a => a.emp_id === empId && a.work_date === state.currentDate);
+            if (nextStatus === 'unchecked') {
+                if (idx !== -1) state.attendance.splice(idx, 1);
+            } else {
+                const wage = emp.type === 'daily'
+                    ? (nextStatus === 'present' ? emp.base_wage : nextStatus === 'half' ? Math.round(emp.base_wage / 2) : 0)
+                    : 0;
+                if (idx === -1) {
+                    state.attendance.push({
+                        id: 'att_' + Date.now() + '_' + empId,
+                        emp_id: empId,
+                        work_date: state.currentDate,
+                        status: nextStatus,
+                        wage,
+                        ot_amount: 0,
+                        note: '',
+                        paid_direct: false
+                    });
+                } else {
+                    state.attendance[idx] = { ...state.attendance[idx], status: nextStatus, wage };
+                }
+            }
+            playBeep(nextStatus === 'present' ? 660 : nextStatus === 'half' ? 520 : nextStatus === 'absent' ? 380 : 300);
+            renderAll();
+            pushAllStateToGoogleSheets(true);
+        }
+        function markAllPresent() {
+            getActiveEmployees().forEach(emp => {
+                const wage = emp.type === 'daily' ? emp.base_wage : 0;
+                const idx = state.attendance.findIndex(a => a.emp_id === emp.id && a.work_date === state.currentDate);
+                if (idx === -1) {
+                    state.attendance.push({
+                        id: 'att_' + Date.now() + '_' + emp.id,
+                        emp_id: emp.id,
+                        work_date: state.currentDate,
+                        status: 'present',
+                        wage,
+                        ot_amount: 0,
+                        note: '',
+                        paid_direct: false
+                    });
+                } else {
+                    state.attendance[idx] = { ...state.attendance[idx], status: 'present', wage };
+                }
+            });
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+            showToast('เช็กมาครบทุกคนแล้ว!', 'success');
+        }
+        function saveAndShowAttendanceSummary() {
+            pushAllStateToGoogleSheets(true);
+            const active = getActiveEmployees();
+            const presentList = active.filter(emp => {
+                const rec = getAttendanceRecord(emp.id);
+                return rec && (rec.status === 'present' || rec.status === 'half');
+            });
+            const subEl = document.getElementById('attSummarySub');
+            if (subEl) {
+                subEl.textContent = `มาทำงาน ${presentList.length} จาก ${active.length} คน`;
+            }
+            const bodyEl = document.getElementById('attSummaryBody');
+            if (presentList.length === 0) {
+                bodyEl.innerHTML = `<div class="py-6 text-center text-xs text-slate-400">ยังไม่มีพนักงานที่เช็กชื่อมาทำงานในวันนี้</div>`;
+            } else {
+                bodyEl.innerHTML = `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2.5">${presentList.map((emp, idx) => {
+                    const rec = getAttendanceRecord(emp.id);
+                    const isHalf = rec && rec.status === 'half';
+                    const otAmt = rec ? Number(rec.ot_amount || 0) : 0;
+                    const delayMs = Math.min(idx * 65, 650);
+                    return `
+                        <div class="att-summary-card flex flex-col items-center text-center bg-white p-2.5 rounded-2xl border border-emerald-100 shadow-sm" style="animation-delay:${delayMs}ms">
+                            <div class="w-12 h-12 rounded-full bg-gradient-to-br ${getAvatarGradient(emp.id)} text-white flex items-center justify-center overflow-hidden shadow-sm">
+                                ${renderAvatarContent(emp, 'text-sm')}
+                            </div>
+                            <div class="mt-1.5 text-xs font-bold text-slate-800 truncate w-full">${emp.name}</div>
+                            <div class="text-[10px] font-medium ${isHalf ? 'text-amber-600' : 'text-emerald-600'}">${isHalf ? 'ครึ่งวัน/พิเศษ' : 'มาเต็มวัน'}${otAmt > 0 ? ` +OT ฿${otAmt}` : ''}</div>
+                            <div class="mt-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white att-check-badge">
+                                <i data-lucide="arrow-down" class="w-3 h-3"></i>
+                            </div>
+                        </div>
+                    `;
+                }).join('')}</div>`;
+            }
+            lucide.createIcons();
+            openModal('attSummaryModal');
+        }
+
+        // ========== FINANCE & SLIPS ==========
+        function renderFinanceView() {
+            const active = getActiveEmployees();
+            const curM = state.currentDate.slice(0, 7);
+            const todayPays = state.payments.filter(p => p.pay_date === state.currentDate);
+            document.getElementById('finTodayPaid').textContent = `฿${todayPays.reduce((s, p) => s + Number(p.amount), 0).toLocaleString()}`;
+            document.getElementById('finTodayCount').textContent = `${todayPays.length} รายการ`;
+
+            let totalUnpaid = 0, unpaidCnt = 0;
+            const unpaidRows = [];
+            active.forEach(emp => {
+                const sum = getEmployeeUnpaidSummary(emp.id);
+                if (sum.netUnpaid > 0) {
+                    totalUnpaid += sum.netUnpaid;
+                    unpaidCnt++;
+
+                    // คำนวณยอดจ่ายแล้วในเดือนที่เลือก (รวมโอน/จ่ายเงินสดและจ่ายตรงรายวันในเดือนนั้น)
+                    const monthPayments = state.payments
+                        .filter(p => p.emp_id === emp.id && String(p.pay_date || '').startsWith(curM))
+                        .reduce((s, p) => s + Number(p.amount || 0), 0);
+                    const monthPaidDirect = state.attendance
+                        .filter(a => a.emp_id === emp.id && a.paid_direct && String(a.work_date || '').startsWith(curM))
+                        .reduce((s, a) => {
+                            const savedWage = Number(a.wage || 0);
+                            const ot = Number(a.ot_amount || 0);
+                            const baseDay = emp.type === 'daily'
+                                ? Number(emp.base_wage || 0)
+                                : Math.round(Number(emp.base_wage || 0) / 30);
+                            const rowWage = savedWage > 0
+                                ? savedWage + ot
+                                : (a.status === 'present' ? baseDay + ot : Math.round(baseDay / 2) + ot);
+                            return s + rowWage;
+                        }, 0);
+                    const monthPaidTotal = monthPayments + monthPaidDirect;
+
+                    // หาข้อมูลการจ่ายครั้งล่าสุดของพนักงานคนนี้
+                    const empPaysSorted = state.payments
+                        .filter(p => p.emp_id === emp.id)
+                        .sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''));
+                    const lastPay = empPaysSorted[0] || null;
+                    const lastPayText = lastPay
+                        ? `จ่ายครั้งล่าสุด: <span class="font-semibold text-indigo-700">฿${Number(lastPay.amount || 0).toLocaleString()}</span> (${lastPay.pay_date || '-'})`
+                        : `จ่ายครั้งล่าสุด: <span class="text-slate-400">ยังไม่มีประวัติ</span>`;
+
+                    unpaidRows.push({
+                        netUnpaid: sum.netUnpaid,
+                        html: `
+                            <div class="p-3.5 flex items-center justify-between gap-3 hover:bg-rose-50/30 transition">
+                                <div class="flex items-center gap-2.5 min-w-0">
+                                    <input type="checkbox" ${state.selectedUnpaidEmpIds.has(emp.id) ? 'checked' : ''} onchange="toggleUnpaid('${emp.id}')" class="w-4 h-4 accent-rose-600 shrink-0">
+                                    <div class="min-w-0 space-y-1">
+                                        <div class="font-bold text-slate-800 text-xs flex items-center gap-1.5 flex-wrap">
+                                            <span>${emp.name}</span>
+                                            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ${emp.type === 'daily' ? 'bg-amber-100 text-amber-800' : 'bg-indigo-100 text-indigo-800'}">${emp.type === 'daily' ? 'รายวัน' : 'เงินเดือน'}</span>
+                                        </div>
+                                        <div class="text-[11px] text-slate-600 flex flex-wrap items-center gap-x-3 gap-y-0.5">
+                                            <span>จ่ายแล้วในเดือนนี้: <strong class="text-emerald-700">฿${monthPaidTotal.toLocaleString()}</strong></span>
+                                            <span class="text-[10px] text-slate-500">${lastPayText}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="flex items-center gap-2.5 shrink-0">
+                                    <div class="text-right px-3 py-1.5 rounded-2xl bg-gradient-to-br from-rose-50 to-pink-50 border border-rose-200/90 shadow-sm">
+                                        <span class="text-sm sm:text-base font-extrabold text-rose-600">${sum.netUnpaid.toLocaleString()}.-</span>
+                                    </div>
+                                    <button onclick="openPaymentModal('${emp.id}', ${sum.netUnpaid})" class="btn-interactive bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-[11px] font-bold px-3 py-2 rounded-xl shadow-sm">จ่ายยอดนี้</button>
+                                </div>
+                            </div>
+                        `
+                    });
+                }
+            });
+            unpaidRows.sort((a, b) => b.netUnpaid - a.netUnpaid);
+            const unpaidHtml = unpaidRows.map(r => r.html);
+            document.getElementById('finTotalUnpaid').textContent = `฿${totalUnpaid.toLocaleString()}`;
+            document.getElementById('finUnpaidPeopleCount').textContent = `${unpaidCnt} คน`;
+            document.getElementById('financeUnpaidList').innerHTML = unpaidHtml.join('') || '<p class="p-5 text-center text-xs text-slate-400">ไม่มียอดคงค้าง</p>';
+            document.getElementById('finTotalAdvances').textContent = `฿${state.advances.reduce((s, a) => s + Number(a.amount), 0).toLocaleString()}`;
+            document.getElementById('finAdvancesCount').textContent = `${state.advances.length} รายการ`;
+            const monthPays = state.payments.filter(p => (p.pay_date || '').startsWith(curM));
+            document.getElementById('finMonthPaid').textContent = `฿${monthPays.reduce((s, p) => s + Number(p.amount), 0).toLocaleString()}`;
+
+            const q = (document.getElementById('paymentSearchInput').value || '').toLowerCase();
+            document.getElementById('paymentHistoryTbody').innerHTML = state.payments
+                .filter(p => !q || (state.employees.find(e => e.id === p.emp_id)?.name || '').toLowerCase().includes(q))
+                .sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''))
+                .map(p => `
+                    <tr>
+                        <td class="py-2.5 px-3">${p.pay_date}</td>
+                        <td class="py-2.5 px-3 font-bold">${state.employees.find(e => e.id === p.emp_id)?.name || '-'}</td>
+                        <td class="py-2.5 px-3 text-slate-500">${p.note || '-'}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-600">฿${Number(p.amount).toLocaleString()}</td>
+                        <td class="py-2.5 px-3 text-center">${p.slip_image ? `<button onclick="viewSlip('${p.id}')" class="text-indigo-600 underline font-semibold">ดูสลิป</button>` : '-'}</td>
+                        <td class="py-2.5 px-3 text-center"><button onclick="deletePayment('${p.id}')" class="text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
+                    </tr>
+                `).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">ไม่มีประวัติการจ่ายเงิน</td></tr>';
+
+            document.getElementById('advancesHistoryList').innerHTML = state.advances.map(ad => `
+                <div class="p-2.5 flex justify-between items-center text-xs">
+                    <span><strong>${state.employees.find(e => e.id === ad.emp_id)?.name || '-'}</strong> • ${ad.note || 'เบิก'}</span>
+                    <span class="font-bold text-amber-600">฿${Number(ad.amount).toLocaleString()}</span>
+                </div>
+            `).join('') || '<p class="p-4 text-center text-xs text-slate-400">ไม่มีรายการเบิก</p>';
+        }
+
+        function toggleUnpaid(empId) {
+            state.selectedUnpaidEmpIds.has(empId) ? state.selectedUnpaidEmpIds.delete(empId) : state.selectedUnpaidEmpIds.add(empId);
+            let sum = 0;
+            state.selectedUnpaidEmpIds.forEach(id => sum += getEmployeeUnpaidSummary(id).netUnpaid);
+            document.getElementById('bulkPayBtn').disabled = sum <= 0;
+            document.getElementById('bulkPayBtnText').textContent = `จ่ายเหมา (฿${sum.toLocaleString()})`;
+        }
+        function toggleSelectAllUnpaid() {
+            const unpaid = getActiveEmployees().filter(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0);
+            state.selectedUnpaidEmpIds.clear();
+            unpaid.forEach(e => state.selectedUnpaidEmpIds.add(e.id));
+            renderFinanceView();
+        }
+        function openBulkPayModal() {
+            openPaymentModal();
+            document.getElementById('payRecipientsList').innerHTML = '';
+            state.selectedUnpaidEmpIds.forEach(id => addPaymentRecipientRow(id, getEmployeeUnpaidSummary(id).netUnpaid));
+        }
+
+        function addPaymentRecipientRow(empId = '', amount = '') {
+            const box = document.getElementById('payRecipientsList');
+            const opts = getActiveEmployees().map(e => `<option value="${e.id}" ${e.id === empId ? 'selected' : ''}>${e.name}</option>`).join('');
+            const row = document.createElement('div');
+            row.className = 'flex items-center gap-2 pay-recipient-row';
+            row.innerHTML = `
+                <select class="flex-1 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">${opts}</select>
+                <input type="number" min="1" required value="${amount}" placeholder="บาท" class="w-24 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-emerald-700">
+                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+            `;
+            box.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function openPaymentModal(empId = '', amount = '') {
+            document.getElementById('payDateInput').value = state.currentDate;
+            document.getElementById('payNoteInput').value = '';
+            document.getElementById('payRecipientsList').innerHTML = '';
+            clearSlipPreview();
+            addPaymentRecipientRow(empId, amount);
+            openModal('paymentModal');
+        }
+
+        function submitPaymentForm(e) {
+            e.preventDefault();
+            const payDate = document.getElementById('payDateInput').value;
+            const note = document.getElementById('payNoteInput').value.trim();
+            const rows = document.querySelectorAll('.pay-recipient-row');
+            rows.forEach(r => {
+                const empId = r.querySelector('select').value;
+                const amt = Number(r.querySelector('input').value || 0);
+                if (empId && amt > 0) {
+                    state.payments.push({ id: 'pay_' + Date.now() + Math.random().toString(36).slice(2, 5), emp_id: empId, pay_date: payDate, amount: amt, note, slip_image: state.currentSlipBase64 });
+                }
+            });
+            state.selectedUnpaidEmpIds.clear();
+            closeModal('paymentModal');
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+        }
+
+        function deletePayment(id) {
+            state.payments = state.payments.filter(p => p.id !== id);
+            renderAll();
+            pushAllStateToGoogleSheets(true);
+        }
+        function viewSlip(id) {
+            const p = state.payments.find(x => x.id === id);
+            if (!p || !p.slip_image) return;
+            document.getElementById('slipViewerImg').src = p.slip_image;
+            openModal('slipViewerModal');
+        }
+        function handleSlipUpload(ev) {
+            const file = ev.target.files[0];
+            if (!file) return;
+            compressImage(file, 800, 0.75, b64 => {
+                state.currentSlipBase64 = b64;
+                document.getElementById('paySlipPreviewImg').src = b64;
+                document.getElementById('paySlipPreviewBox').classList.remove('hidden');
+            });
+        }
+        function clearSlipPreview() {
+            state.currentSlipBase64 = '';
+            document.getElementById('paySlipInput').value = '';
+            document.getElementById('paySlipPreviewBox').classList.add('hidden');
+        }
+
+        function openAdvanceModal() {
+            document.getElementById('advEmpSelect').innerHTML = getActiveEmployees().map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+            document.getElementById('advDateInput').value = state.currentDate;
+            document.getElementById('advAmountInput').value = '';
+            document.getElementById('advNoteInput').value = '';
+            openModal('advanceModal');
+        }
+        function submitAdvanceForm(e) {
+            e.preventDefault();
+            state.advances.push({
+                id: 'adv_' + Date.now(),
+                emp_id: document.getElementById('advEmpSelect').value,
+                adv_date: document.getElementById('advDateInput').value,
+                amount: Number(document.getElementById('advAmountInput').value || 0),
+                note: document.getElementById('advNoteInput').value.trim()
+            });
+            closeModal('advanceModal');
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+        }
+
+        // ========== DASHBOARD ==========
+        function resetDashFilters() {
+            const ids = ['dashFilterPeriod', 'dashFilterDept', 'dashFilterPayStatus', 'dashFilterEmpGroup'];
+            const defaults = { dashFilterPeriod: 'month', dashFilterDept: 'all', dashFilterPayStatus: 'all', dashFilterEmpGroup: 'all' };
+            ids.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.value = defaults[id];
+            });
+            renderDashboardView();
+        }
+
+        function renderDashboardView() {
+            const period = document.getElementById('dashFilterPeriod')?.value || 'month';
+            const dept = document.getElementById('dashFilterDept')?.value || 'all';
+            const payStatus = document.getElementById('dashFilterPayStatus')?.value || 'all';
+            const empGroup = document.getElementById('dashFilterEmpGroup')?.value || 'all';
+
+            const allActive = getActiveEmployees();
+            const inactiveEmps = getInactiveEmployees();
+
+            // กรองรายชื่อพนักงานตามกลุ่มและแผนก
+            let filteredActive = allActive.filter(e => {
+                if (empGroup !== 'all' && e.type !== empGroup) return false;
+                if (dept === 'daily_ops' && e.type !== 'daily') return false;
+                if (dept === 'salaried_ops' && e.type !== 'salaried') return false;
+                if (payStatus === 'suspended') return false;
+                return true;
+            });
+
+            const targetEmployees = payStatus === 'suspended' ? inactiveEmps : filteredActive;
+
+            // ยอดเงินเดือนพักงานรวม (พนักงานที่ถูกนำออก/พักงาน)
+            const suspendedAmt = inactiveEmps.reduce((s, e) => s + Number(e.base_wage || 0), 0);
+            const suspendedEl = document.getElementById('dashKpiSuspendedAmt');
+            const suspendedCntEl = document.getElementById('dashKpiSuspendedCnt');
+            if (suspendedEl) suspendedEl.textContent = `฿${suspendedAmt.toLocaleString()}`;
+            if (suspendedCntEl) suspendedCntEl.textContent = `${inactiveEmps.length} คน`;
+
+            // กรองช่วงเวลา
+            const curM = state.currentDate.slice(0, 7);
+            const curY = state.currentDate.slice(0, 4);
+            const curMonthNum = parseInt(state.currentDate.slice(5, 7), 10);
+            const curQuarter = Math.ceil(curMonthNum / 3);
+            const matchPeriod = (dateStr) => {
+                const s = String(dateStr || '');
+                if (!s) return false;
+                if (period === 'all') return true;
+                if (period === 'year') return s.startsWith(curY);
+                if (period === 'quarter') {
+                    if (!s.startsWith(curY)) return false;
+                    const m = parseInt(s.slice(5, 7), 10);
+                    return Math.ceil(m / 3) === curQuarter;
+                }
+                return s.startsWith(curM);
+            };
+
+            const mAtt = state.attendance.filter(a => matchPeriod(a.work_date));
+            const rate = mAtt.length ? Math.round((mAtt.filter(a => a.status === 'present' || a.status === 'half').length / mAtt.length) * 100) : 0;
+            document.getElementById('dashKpiAttRate').textContent = `มา ${rate}%`;
+
+            // คำนวณยอดค้างจ่ายรวม & รายการเกินกำหนด
+            const unpaidListAll = targetEmployees
+                .map(emp => ({ emp, sum: getEmployeeUnpaidSummary(emp.id) }))
+                .filter(x => {
+                    if (payStatus === 'paid') return x.sum.netUnpaid === 0;
+                    if (payStatus === 'unpaid' || payStatus === 'pending') return x.sum.netUnpaid > 0;
+                    return x.sum.netUnpaid > 0;
+                });
+            const totalUnpaidVal = unpaidListAll.reduce((s, x) => s + x.sum.netUnpaid, 0);
+            document.getElementById('dashKpiUnpaid').textContent = `฿${totalUnpaidVal.toLocaleString()}`;
+            const unpaidCntEl = document.getElementById('dashKpiUnpaidCnt');
+            if (unpaidCntEl) unpaidCntEl.textContent = `${unpaidListAll.length} คน`;
+
+            // อัตราชำระเงินตรงเวลา & รายการเกินกำหนด
+            const totalStaffCnt = Math.max(targetEmployees.length, 1);
+            const onTimeCnt = targetEmployees.filter(emp => getEmployeeUnpaidSummary(emp.id).netUnpaid === 0).length;
+            const onTimeRate = Math.round((onTimeCnt / totalStaffCnt) * 100);
+            const onTimeEl = document.getElementById('dashKpiOnTimeRate');
+            if (onTimeEl) onTimeEl.textContent = `${onTimeRate}%`;
+
+            const overdueEl = document.getElementById('dashKpiOverdueCnt');
+            const overdueAmtEl = document.getElementById('dashKpiOverdueAmt');
+            if (overdueEl) overdueEl.textContent = `${unpaidListAll.length} เคส`;
+            if (overdueAmtEl) overdueAmtEl.textContent = `฿${totalUnpaidVal.toLocaleString()}`;
+
+            const monthPaidTotal = state.payments
+                .filter(p => matchPeriod(p.pay_date) && targetEmployees.some(e => e.id === p.emp_id))
+                .reduce((s, p) => s + Number(p.amount), 0);
+            document.getElementById('dashKpiMonthPaid').textContent = `฿${monthPaidTotal.toLocaleString()}`;
+            document.getElementById('dashKpiStaff').textContent = `${targetEmployees.length} คน`;
+            document.getElementById('dashKpiStaffSplit').textContent = `รายวัน ${targetEmployees.filter(e => e.type === 'daily').length} • เดือน ${targetEmployees.filter(e => e.type === 'salaried').length}`;
+
+            // 1. สัดส่วนค่าใช้จ่ายเดือนนี้ (รายวัน vs เงินเดือน vs เบิกล่วงหน้า)
+            let dailyEarnedM = 0;
+            let salariedEarnedM = 0;
+            targetEmployees.forEach(emp => {
+                const eAtts = mAtt.filter(a => a.emp_id === emp.id);
+                const w = eAtts.reduce((s, a) => s + Number(a.wage || 0) + Number(a.ot_amount || 0), 0);
+                if (emp.type === 'daily') dailyEarnedM += w;
+                else salariedEarnedM += w;
+            });
+            const advM = state.advances.filter(a => matchPeriod(a.adv_date)).reduce((s, a) => s + Number(a.amount), 0);
+            const totalCostM = Math.max(dailyEarnedM + salariedEarnedM + advM, 1);
+
+            const costItems = [
+                { label: 'ค่าแรงพนักงานรายวัน', amount: dailyEarnedM, pct: Math.round((dailyEarnedM / totalCostM) * 100), color: 'bg-amber-400', text: 'text-amber-700', bg: 'bg-amber-50' },
+                { label: 'เงินเดือนประจำ', amount: salariedEarnedM, pct: Math.round((salariedEarnedM / totalCostM) * 100), color: 'bg-indigo-500', text: 'text-indigo-700', bg: 'bg-indigo-50' },
+                { label: 'ยอดเบิกล่วงหน้า', amount: advM, pct: Math.round((advM / totalCostM) * 100), color: 'bg-rose-500', text: 'text-rose-700', bg: 'bg-rose-50' }
+            ];
+            document.getElementById('dashCostBreakdown').innerHTML = costItems.map(item => `
+                <div class="space-y-1">
+                    <div class="flex items-center justify-between text-xs">
+                        <span class="font-semibold text-slate-700">${item.label}</span>
+                        <span class="font-bold ${item.text}">฿${item.amount.toLocaleString()} (${item.pct}%)</span>
+                    </div>
+                    <div class="w-full h-2.5 ${item.bg} rounded-full overflow-hidden">
+                        <div class="h-full ${item.color} rounded-full transition-all duration-500" style="width:${item.pct}%"></div>
+                    </div>
+                </div>
+            `).join('');
+
+            // 2. กราฟแท่งเปรียบเทียบค่าแรงที่เกิดขึ้น vs ยอดจ่ายจริง (7 วันย้อนหลัง)
+            const chart = document.getElementById('dash7DayChart');
+            const days = [];
+            let maxVal = 100;
+            for (let i = 6; i >= 0; i--) {
+                const d = new Date(state.currentDate + 'T00:00:00');
+                d.setDate(d.getDate() - i);
+                const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                const earnedDay = state.attendance.filter(a => a.work_date === iso).reduce((s, a) => s + Number(a.wage || 0) + Number(a.ot_amount || 0), 0);
+                const paidDay = state.payments.filter(p => p.pay_date === iso).reduce((s, p) => s + Number(p.amount || 0), 0);
+                maxVal = Math.max(maxVal, earnedDay, paidDay);
+                days.push({ label: `${d.getDate()}/${d.getMonth() + 1}`, earned: earnedDay, paid: paidDay });
+            }
+            chart.innerHTML = days.map(day => {
+                const eh = day.earned > 0 ? Math.max(8, Math.round((day.earned / maxVal) * 110)) : 4;
+                const ph = day.paid > 0 ? Math.max(8, Math.round((day.paid / maxVal) * 110)) : 4;
+                return `
+                    <div class="flex-1 flex flex-col items-center gap-1 min-w-0">
+                        <div class="flex items-end gap-1 h-28">
+                            <div title="ค่าแรง ฿${day.earned.toLocaleString()}" style="height:${eh}px" class="w-2.5 sm:w-4 bg-amber-400 rounded-t-md transition-all"></div>
+                            <div title="จ่ายจริง ฿${day.paid.toLocaleString()}" style="height:${ph}px" class="w-2.5 sm:w-4 bg-emerald-500 rounded-t-md transition-all"></div>
+                        </div>
+                        <span class="text-[10px] font-semibold text-slate-500">${day.label}</span>
+                    </div>
+                `;
+            }).join('');
+
+            // 3. อันดับพนักงานที่มียอดคงค้างสุทธิสูงสุด
+            const unpaidList = [...unpaidListAll]
+                .sort((a, b) => b.sum.netUnpaid - a.sum.netUnpaid)
+                .slice(0, 5);
+            document.getElementById('dashTopUnpaidList').innerHTML = unpaidList.length ? unpaidList.map(({ emp, sum }) => `
+                <div class="py-2.5 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarGradient(emp.id)} text-white flex items-center justify-center overflow-hidden shrink-0">
+                            ${renderAvatarContent(emp, 'text-xs')}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 text-xs truncate">${emp.name}</div>
+                            <div class="text-[10px] text-rose-600 font-semibold">คงค้าง ฿${sum.netUnpaid.toLocaleString()}</div>
+                        </div>
+                    </div>
+                    <button onclick="openPaymentModal('${emp.id}', ${sum.netUnpaid})" class="btn-interactive bg-emerald-600 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0">
+                        จ่ายเงิน
+                    </button>
+                </div>
+            `).join('') : '<p class="py-5 text-center text-xs text-slate-400">ยอดเยี่ยม! ไม่มียอดคงค้างในเงื่อนไขที่เลือก</p>';
+
+            // 4. รายการเบิกล่วงหน้าล่าสุด
+            const recentAdv = [...state.advances]
+                .sort((a, b) => (b.adv_date || '').localeCompare(a.adv_date || ''))
+                .slice(0, 5);
+            document.getElementById('dashRecentAdvancesList').innerHTML = recentAdv.length ? recentAdv.map(ad => {
+                const emp = state.employees.find(e => e.id === ad.emp_id);
+                return `
+                    <div class="py-2.5 flex items-center justify-between gap-2 text-xs">
+                        <div class="min-w-0">
+                            <div class="font-bold text-slate-800 truncate">${emp ? emp.name : '-'}</div>
+                            <div class="text-[10px] text-slate-400">${ad.adv_date || ''} ${ad.note ? '• ' + ad.note : ''}</div>
+                        </div>
+                        <span class="font-bold text-amber-600 shrink-0">฿${Number(ad.amount).toLocaleString()}</span>
+                    </div>
+                `;
+            }).join('') : '<p class="py-5 text-center text-xs text-slate-400">ยังไม่มีรายการเบิกล่วงหน้า</p>';
+        }
+
+        // ========== BACK-OFFICE ==========
+        function verifyPin() {
+            if (document.getElementById('pinInput').value.trim() === state.pin) {
+                state.adminUnlocked = true;
+                closeModal('pinModal');
+                switchTab('backoffice');
+            } else showToast('รหัส PIN ไม่ถูกต้อง', 'error');
+        }
+        function lockBackOffice() { state.adminUnlocked = false; switchTab('attendance'); }
+        function openPinSettingsModal() { document.getElementById('newPinInput').value = state.pin; openModal('pinSettingsModal'); }
+        function saveNewPin() { state.pin = document.getElementById('newPinInput').value.trim(); localStorage.setItem('emp_admin_pin', state.pin); closeModal('pinSettingsModal'); showToast('บันทึก PIN แล้ว', 'success'); }
+        function openGasModal() { document.getElementById('gasUrlInput').value = gasWebAppUrl; openModal('gasModal'); }
+        function saveGasCredentials() { gasWebAppUrl = document.getElementById('gasUrlInput').value.trim(); localStorage.setItem('emp_gas_webapp_url', gasWebAppUrl); closeModal('gasModal'); syncFromGoogleSheets(true); }
+
+        function onReportFilterModeChange() {
+            const isMonth = document.getElementById('reportFilterMode').value === 'month';
+            document.getElementById('reportMonthControl').classList.toggle('hidden', !isMonth);
+            document.getElementById('reportRangeControl').classList.toggle('hidden', isMonth);
+            renderBackOffice();
+        }
+
+        function renderBackOffice() {
+            const active = getActiveEmployees();
+            document.getElementById('adminEmployeeGrid').innerHTML = active.map(emp => `
+                <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br ${getAvatarGradient(emp.id)} text-white flex items-center justify-center overflow-hidden shrink-0">${renderAvatarContent(emp, 'text-sm')}</div>
+                        <div class="min-w-0"><div class="font-bold text-xs truncate">${emp.name}</div><div class="text-[11px] text-slate-500">฿${emp.base_wage}</div></div>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="openEmployeeModal('${emp.id}')" class="p-1.5 text-indigo-600"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                        <button onclick="deactivateEmployee('${emp.id}')" class="p-1.5 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                </div>
+            `).join('');
+
+            const isMonth = document.getElementById('reportFilterMode').value === 'month';
+            const ym = `${document.getElementById('reportYearSelect').value}-${document.getElementById('reportMonthSelect').value}`;
+            const startD = document.getElementById('reportStartDate').value;
+            const endD = document.getElementById('reportEndDate').value;
+            document.getElementById('reportPeriodThaiBadge').textContent = isMonth ? `ประจำเดือน ${THAI_MONTHS[parseInt(ym.slice(5, 7)) - 1]} ${parseInt(ym.slice(0, 4)) + 543}` : `ช่วงวันที่ ${startD} ถึง ${endD}`;
+
+            function toSafeNum(val) {
+                const n = Number(val);
+                return Number.isFinite(n) ? n : 0;
+            }
+
+            function calcAttendanceRowWage(emp, att) {
+                const savedWage = toSafeNum(att.wage);
+                const ot = toSafeNum(att.ot_amount);
+                if (savedWage > 0) return savedWage + ot;
+                if (att.status === 'present') {
+                    const baseDay = emp.type === 'daily' ? toSafeNum(emp.base_wage) : Math.round(toSafeNum(emp.base_wage) / 30);
+                    return baseDay + ot;
+                }
+                if (att.status === 'half') {
+                    const baseDay = emp.type === 'daily' ? toSafeNum(emp.base_wage) : Math.round(toSafeNum(emp.base_wage) / 30);
+                    return Math.round(baseDay / 2) + ot;
+                }
+                return ot;
+            }
+
+            document.getElementById('monthlyReportTbody').innerHTML = active.map(emp => {
+                const atts = state.attendance.filter(a => a.emp_id === emp.id && (isMonth ? (a.work_date || '').startsWith(ym) : (a.work_date >= startD && a.work_date <= endD)));
+                const full = atts.filter(a => a.status === 'present').length;
+                const half = atts.filter(a => a.status === 'half').length;
+                const off = atts.filter(a => a.status === 'leave' || a.status === 'absent').length;
+                const earned = atts.reduce((s, a) => s + calcAttendanceRowWage(emp, a), 0);
+                const paidDirect = atts.filter(a => a.paid_direct).reduce((s, a) => s + calcAttendanceRowWage(emp, a), 0);
+                const paid = state.payments.filter(p => p.emp_id === emp.id && (isMonth ? (p.pay_date || '').startsWith(ym) : (p.pay_date >= startD && p.pay_date <= endD))).reduce((s, p) => s + toSafeNum(p.amount), 0) + paidDirect;
+                const adv = state.advances.filter(ad => ad.emp_id === emp.id && (isMonth ? (ad.adv_date || '').startsWith(ym) : (ad.adv_date >= startD && ad.adv_date <= endD))).reduce((s, ad) => s + toSafeNum(ad.amount), 0);
+                const netUnpaid = Math.max(0, earned - paid - adv + toSafeNum(emp.manual_unpaid_adjustment));
+                const typeBadge = emp.type === 'daily'
+                    ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200">รายวัน</span>`
+                    : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">เงินเดือน</span>`;
+                return `
+                    <tr class="hover:bg-gradient-to-r hover:from-indigo-50/70 hover:to-fuchsia-50/40 transition-colors">
+                        <td class="py-2.5 px-3">
+                            <button type="button" onclick="openEmpDetailReportModal('${emp.id}')" class="group flex items-center gap-2.5 text-left w-full">
+                                <div class="w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarGradient(emp.id)} text-white flex items-center justify-center overflow-hidden shrink-0 ring-2 ring-white shadow-sm group-hover:scale-105 transition">
+                                    ${renderAvatarContent(emp, 'text-xs')}
+                                </div>
+                                <div class="min-w-0">
+                                    <div class="font-bold text-indigo-900 group-hover:text-fuchsia-600 transition flex items-center gap-1">
+                                        <span class="truncate">${emp.name}</span>
+                                        <i data-lucide="chevron-right" class="w-3.5 h-3.5 opacity-50 group-hover:opacity-100 group-hover:translate-x-0.5 transition"></i>
+                                    </div>
+                                    <div class="text-[10px] text-slate-400">คลิกดูรายละเอียด</div>
+                                </div>
+                            </button>
+                        </td>
+                        <td class="py-2.5 px-3">${typeBadge}</td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">${full}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200">${half}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-center">
+                            <span class="inline-flex items-center justify-center min-w-[26px] px-1.5 py-0.5 rounded-lg text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200">${off}</span>
+                        </td>
+                        <td class="py-2.5 px-3 text-right font-bold text-sky-700">${earned.toLocaleString()}</td>
+                        <td class="py-2.5 px-3 text-right font-bold text-emerald-600">${paid.toLocaleString()}</td>
+                        <td class="py-2.5 px-3 text-right">
+                            <span class="inline-flex items-center font-bold px-2.5 py-1 rounded-xl border ${netUnpaid > 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                                ${netUnpaid.toLocaleString()}
+                            </span>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function openEmpDetailReportModal(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            const sum = getEmployeeUnpaidSummary(empId);
+            const isMonth = document.getElementById('reportFilterMode').value === 'month';
+            const ym = `${document.getElementById('reportYearSelect').value}-${document.getElementById('reportMonthSelect').value}`;
+            const startD = document.getElementById('reportStartDate').value;
+            const endD = document.getElementById('reportEndDate').value;
+
+            document.getElementById('detailEmpAvatar').innerHTML = renderAvatarContent(emp, 'text-base');
+            document.getElementById('detailEmpName').textContent = emp.name;
+            document.getElementById('detailEmpTypeBadge').textContent = emp.type === 'daily' ? 'พนักงานรายวัน' : 'พนักงานเงินเดือน';
+            document.getElementById('detailEmpWageText').textContent = emp.type === 'daily' ? `฿${Number(emp.base_wage || 0).toLocaleString()}/วัน` : `฿${Number(emp.base_wage || 0).toLocaleString()}/เดือน`;
+            document.getElementById('detailEmpEarned').textContent = `฿${sum.earned.toLocaleString()}`;
+            document.getElementById('detailEmpPaid').textContent = `฿${sum.paid.toLocaleString()}`;
+            document.getElementById('detailEmpAdv').textContent = `฿${sum.advances.toLocaleString()}`;
+            document.getElementById('detailEmpUnpaid').textContent = `฿${sum.netUnpaid.toLocaleString()}`;
+
+            const atts = state.attendance
+                .filter(a => a.emp_id === empId && (isMonth ? (a.work_date || '').startsWith(ym) : (a.work_date >= startD && a.work_date <= endD)))
+                .sort((a, b) => (b.work_date || '').localeCompare(a.work_date || ''));
+            document.getElementById('detailEmpAttList').innerHTML = atts.length ? atts.map(a => {
+                const badge = a.status === 'present'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-700">มาเต็มวัน</span>`
+                    : a.status === 'half'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-700">ครึ่งวัน/พิเศษ</span>`
+                    : a.status === 'leave'
+                    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-700">ลางาน</span>`
+                    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-700">หยุด/ขาด</span>`;
+                const rowWage = Number(a.wage || 0) > 0
+                    ? Number(a.wage || 0) + Number(a.ot_amount || 0)
+                    : (a.status === 'present'
+                        ? (emp.type === 'daily' ? Number(emp.base_wage || 0) : Math.round(Number(emp.base_wage || 0) / 30)) + Number(a.ot_amount || 0)
+                        : a.status === 'half'
+                        ? Math.round((emp.type === 'daily' ? Number(emp.base_wage || 0) : Math.round(Number(emp.base_wage || 0) / 30)) / 2) + Number(a.ot_amount || 0)
+                        : Number(a.ot_amount || 0));
+                return `<div class="px-3 py-2 flex items-center justify-between text-xs"><div class="flex items-center gap-2"><span class="font-semibold text-slate-700">${a.work_date}</span>${badge}</div><span class="font-bold text-slate-800">฿${rowWage.toLocaleString()}</span></div>`;
+            }).join('') : `<p class="p-3 text-center text-xs text-slate-400">ไม่มีประวัติเช็กชื่อในช่วงนี้</p>`;
+
+            const pays = state.payments
+                .filter(p => p.emp_id === empId)
+                .sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''));
+            document.getElementById('detailEmpPayList').innerHTML = pays.length ? pays.map(p => `
+                <div class="px-3 py-2 flex items-center justify-between text-xs">
+                    <div>
+                        <span class="font-semibold text-slate-700">${p.pay_date}</span>
+                        <span class="text-slate-400 ml-1">${p.note || ''}</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-bold text-emerald-600">฿${Number(p.amount).toLocaleString()}</span>
+                        ${p.slip_image ? `<button type="button" onclick="viewSlip('${p.id}')" class="text-[10px] font-bold text-indigo-600 underline">ดูสลิป</button>` : ''}
+                    </div>
+                </div>
+            `).join('') : `<p class="p-3 text-center text-xs text-slate-400">ยังไม่มีประวัติการจ่ายเงิน</p>`;
+
+            document.getElementById('detailEmpPayBtn').onclick = () => { closeModal('empDetailReportModal'); openPaymentModal(empId, sum.netUnpaid); };
+
+            openModal('empDetailReportModal');
+            lucide.createIcons();
+        }
+
+        // ========== EMPLOYEE MANAGEMENT ==========
+        function openEmployeeModal(empId = '') {
+            const titleEl = document.getElementById('empModalTitle');
+            const editIdEl = document.getElementById('empEditId');
+            const nameEl = document.getElementById('empNameInput');
+            const typeEl = document.getElementById('empTypeInput');
+            const wageEl = document.getElementById('empWageInput');
+            const phoneEl = document.getElementById('empPhoneInput');
+            const noteEl = document.getElementById('empNoteInput');
+            const previewEl = document.getElementById('empAvatarPreview');
+            const removeBtn = document.getElementById('empRemoveAvatarBtn');
+            const restoreBox = document.getElementById('restoreInactiveEmpBox');
+            const inactiveListEl = document.getElementById('inactiveEmpList');
+
+            const inactive = getInactiveEmployees();
+            if (!empId && inactive.length > 0) {
+                restoreBox.classList.remove('hidden');
+                const cntBadge = document.getElementById('inactiveEmpCountBadge');
+                if (cntBadge) cntBadge.textContent = `${inactive.length} คน`;
+                inactiveListEl.innerHTML = inactive.map(e => `
+                    <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-2 rounded-xl border border-amber-200 shadow-sm">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <div class="w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarGradient(e.id)} text-white flex items-center justify-center overflow-hidden shrink-0">
+                                ${renderAvatarContent(e, 'text-xs')}
+                            </div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-slate-800 text-xs truncate">${e.name}</div>
+                                <div class="text-[10px] text-slate-500">${e.type === 'daily' ? `รายวัน ฿${e.base_wage}` : `เงินเดือน ฿${e.base_wage}`}</div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="restoreEmployee('${e.id}')" class="btn-interactive inline-flex items-center gap-1 bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                            กู้คืน
+                        </button>
+                    </div>
+                `).join('');
+            } else {
+                restoreBox.classList.add('hidden');
+            }
+
+            if (empId) {
+                const emp = state.employees.find(e => e.id === empId);
+                if (!emp) return;
+                titleEl.textContent = 'แก้ไขข้อมูลพนักงาน';
+                editIdEl.value = emp.id;
+                nameEl.value = emp.name || '';
+                typeEl.value = emp.type || 'daily';
+                wageEl.value = emp.base_wage || 0;
+                phoneEl.value = emp.phone || '';
+                noteEl.value = emp.note || '';
+                state.currentEmpAvatarBase64 = emp.avatar || '';
+                if (emp.avatar) {
+                    previewEl.innerHTML = `<img src="${normalizeDriveImageUrl(emp.avatar)}" referrerpolicy="no-referrer" class="w-full h-full object-cover">`;
+                    removeBtn.classList.remove('hidden');
+                } else {
+                    previewEl.innerHTML = `<i data-lucide="camera" class="w-5 h-5 text-indigo-400"></i>`;
+                    removeBtn.classList.add('hidden');
+                }
+            } else {
+                titleEl.textContent = 'เพิ่มพนักงานใหม่';
+                editIdEl.value = '';
+                nameEl.value = '';
+                typeEl.value = 'daily';
+                wageEl.value = '350';
+                phoneEl.value = '';
+                noteEl.value = '';
+                state.currentEmpAvatarBase64 = '';
+                previewEl.innerHTML = `<i data-lucide="camera" class="w-5 h-5 text-indigo-400"></i>`;
+                removeBtn.classList.add('hidden');
+            }
+            openModal('employeeModal');
+            lucide.createIcons();
+        }
+
+        function handleEmpAvatarUpload(ev) {
+            const file = ev.target.files[0];
+            if (!file) return;
+            compressImage(file, 400, 0.75, b64 => {
+                state.currentEmpAvatarBase64 = b64;
+                document.getElementById('empAvatarPreview').innerHTML = `<img src="${b64}" class="w-full h-full object-cover">`;
+                document.getElementById('empRemoveAvatarBtn').classList.remove('hidden');
+            });
+        }
+
+        function clearEmpAvatar() {
+            state.currentEmpAvatarBase64 = '';
+            document.getElementById('empAvatarInput').value = '';
+            document.getElementById('empAvatarPreview').innerHTML = `<i data-lucide="camera" class="w-5 h-5 text-indigo-400"></i>`;
+            document.getElementById('empRemoveAvatarBtn').classList.add('hidden');
+            lucide.createIcons();
+        }
+
+        function submitEmployeeForm(e) {
+            e.preventDefault();
+            const editId = document.getElementById('empEditId').value.trim();
+            const name = document.getElementById('empNameInput').value.trim();
+            if (!name) return;
+            const type = document.getElementById('empTypeInput').value;
+            const base_wage = Number(document.getElementById('empWageInput').value || 0);
+            const phone = document.getElementById('empPhoneInput').value.trim();
+            const note = document.getElementById('empNoteInput').value.trim();
+
+            if (editId) {
+                const idx = state.employees.findIndex(emp => emp.id === editId);
+                if (idx !== -1) {
+                    state.employees[idx] = {
+                        ...state.employees[idx],
+                        name, type, base_wage, phone, note,
+                        avatar: state.currentEmpAvatarBase64
+                    };
+                }
+                showToast('อัปเดตข้อมูลพนักงานแล้ว', 'success');
+            } else {
+                state.employees.push({
+                    id: 'emp_' + Date.now(),
+                    name, type, base_wage, phone, note,
+                    avatar: state.currentEmpAvatarBase64,
+                    active: true,
+                    manual_unpaid_adjustment: 0
+                });
+                showToast('เพิ่มพนักงานใหม่แล้ว', 'success');
+            }
+            closeModal('employeeModal');
+            renderAll();
+            pushAllStateToGoogleSheets(true);
+        }
+
+        function deactivateEmployee(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            emp.active = false;
+            emp.updated_at = new Date().toISOString();
+            // ล้างออกจากรายการที่เลือกจ่ายเหมาค้างไว้ในหน้าการเงิน
+            state.selectedUnpaidEmpIds.delete(empId);
+            saveToLocalCache();
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+            showToast(`นำ ${emp.name} ออกจากรายชื่อแล้ว (กู้คืนได้ที่ปุ่มเพิ่มพนักงาน)`, 'info');
+        }
+
+        function restoreEmployee(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            emp.active = true;
+            emp.updated_at = new Date().toISOString();
+            saveToLocalCache();
+            closeModal('employeeModal');
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+            showToast(`กู้คืน ${emp.name} กลับมาใช้งานเรียบร้อยแล้ว`, 'success');
+        }
+
+        // ========== EDIT NET UNPAID BALANCE (INDEPENDENT) ==========
+        function openEditNetBalanceModal(empId) {
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
+            const sum = getEmployeeUnpaidSummary(empId);
+            document.getElementById('editNetEmpId').value = empId;
+            document.getElementById('editNetEmpName').textContent = `แก้ไขยอดคงค้างสุทธิ: ${emp.name}`;
+            document.getElementById('editNetEarnedVal').textContent = `฿${sum.earned.toLocaleString()}`;
+            document.getElementById('editNetPaidVal').textContent = `฿${sum.paid.toLocaleString()}`;
+            document.getElementById('editNetAdvVal').textContent = `฿${sum.advances.toLocaleString()}`;
+            document.getElementById('editNetCurrentVal').textContent = `฿${sum.netUnpaid.toLocaleString()}`;
+            document.getElementById('editNetNewAmount').value = sum.netUnpaid;
+            openModal('editNetBalanceModal');
+        }
+
+        function submitEditNetBalance(e) {
+            e.preventDefault();
+            const empId = document.getElementById('editNetEmpId').value;
+            const newNet = Math.max(0, Number(document.getElementById('editNetNewAmount').value || 0));
+            const emp = state.employees.find(x => x.id === empId);
+            if (!emp) return;
+            const sum = getEmployeeUnpaidSummary(empId);
+            const baseNet = sum.earned - sum.paid - sum.advances;
+            emp.manual_unpaid_adjustment = newNet - baseNet;
+            closeModal('editNetBalanceModal');
+            renderAll();
+            pushAllStateToGoogleSheets(false);
+            showToast(`บันทึกยอดคงค้างใหม่ ฿${newNet.toLocaleString()} แล้ว`, 'success');
+        }
+
+        function openModal(id) {
+            const modal = document.getElementById(id);
+            if (!modal) return;
+            modal.classList.add('is-open');
+            enhanceSingleModalWithJS(modal);
+            attachSmartNumericInputs(modal);
+            // โฟกัสช่องกรอกรหัสหรือจำนวนเงินอัตโนมัติทันทีที่เปิด Popup
+            setTimeout(() => autoFocusModalInput(modal), 180);
+        }
+        function closeModal(id) { document.getElementById(id)?.classList.remove('is-open'); }
+
+        /**
+         * ตกแต่ง Popup ทุกตัวด้วย JavaScript ให้สวยงามมีแถบสีรุ้งและเงามิติ
+         */
+        function enhanceAllModalsWithJS() {
+            document.querySelectorAll('.modal-backdrop').forEach(enhanceSingleModalWithJS);
+        }
+        function enhanceSingleModalWithJS(modal) {
+            if (!modal) return;
+            const panel = modal.querySelector('.modal-panel');
+            if (!panel || panel.dataset.jsEnhanced === '1') return;
+            panel.dataset.jsEnhanced = '1';
+            panel.style.position = 'relative';
+            panel.style.overflow = 'hidden';
+            const bar = document.createElement('div');
+            bar.className = 'modal-js-accent';
+            panel.prepend(bar);
+        }
+
+        /**
+         * โฟกัสช่องกรอกข้อมูล (รหัส PIN / จำนวนเงิน / ชื่อ) อัตโนมัติเมื่อเปิด Popup
+         */
+        function autoFocusModalInput(modal) {
+            if (!modal) return;
+            const prioritySelectors = [
+                'input[type="password"]:not([disabled])',
+                'input[type="number"]:not([disabled])',
+                'input[type="text"]:not([disabled])',
+                'input[type="url"]:not([disabled])'
+            ];
+            for (const sel of prioritySelectors) {
+                const el = modal.querySelector(sel);
+                if (el && el.offsetParent !== null) {
+                    el.focus();
+                    try { if (el.type !== 'number' && el.select) el.select(); } catch (e) {}
+                    return;
+                }
+            }
+        }
+
+        /**
+         * ตัดเลข 0 นำหน้าออกอัตโนมัติสำหรับช่องกรอกจำนวนเงิน / ตัวเลขทั้งหมด
+         */
+        function attachSmartNumericInputs(scope = document) {
+            scope.querySelectorAll('input[type="number"]').forEach(input => {
+                if (input.dataset.smartZeroBound === '1') return;
+                input.dataset.smartZeroBound = '1';
+                input.addEventListener('input', () => {
+                    const val = input.value;
+                    if (val.length > 1 && val.startsWith('0') && !val.startsWith('0.')) {
+                        input.value = val.replace(/^0+/, '') || '0';
+                    }
+                });
+                input.addEventListener('focus', () => {
+                    if (input.value === '0') input.value = '';
+                });
+            });
+        }
+
+        /**
+         * ลูกเล่นพลุกระดาษ (Confetti) + เสียงฉลองเบาๆ เมื่อบันทึกข้อมูลเสร็จ
+         */
+        function triggerSaveCelebration() {
+            const colors = ['#10b981', '#06b6d4', '#6366f1', '#ec4899', '#f59e0b', '#a855f7'];
+            for (let i = 0; i < 22; i++) {
+                const piece = document.createElement('div');
+                piece.className = 'confetti-piece';
+                const angle = (Math.PI * 2 * i) / 22 + (Math.random() - 0.5) * 0.4;
+                const dist = 70 + Math.random() * 140;
+                piece.style.backgroundColor = colors[i % colors.length];
+                piece.style.setProperty('--tx', `${Math.cos(angle) * dist}px`);
+                piece.style.setProperty('--ty', `${Math.sin(angle) * dist + 110}px`);
+                piece.style.setProperty('--rot', `${(Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 360)}deg`);
+                document.body.appendChild(piece);
+                setTimeout(() => piece.remove(), 1000);
+            }
+            if (state.soundEnabled) {
+                playBeep(523.25);
+                setTimeout(() => playBeep(659.25), 75);
+                setTimeout(() => playBeep(783.99), 150);
+            }
+        }
+
+        function showToast(msg, type = 'info') {
+            const t = document.getElementById('toast');
+            document.getElementById('toastMessage').textContent = msg;
+            document.getElementById('toastIcon').innerHTML = type === 'success' ? '✅' : type === 'error' ? '⚠️' : 'ℹ️';
+            t.classList.remove('translate-x-[120%]', 'opacity-0');
+            if (type === 'success') triggerSaveCelebration();
+            setTimeout(() => t.classList.add('translate-x-[120%]', 'opacity-0'), 2800);
+        }
+        function toggleSoundFx() { state.soundEnabled = !state.soundEnabled; localStorage.setItem('emp_sound_enabled', state.soundEnabled); updateSoundUI(); }
+        function updateSoundUI() { document.getElementById('soundToggleText').textContent = `เสียง: ${state.soundEnabled ? 'เปิด' : 'ปิด'}`; }
+        function playBeep(freq) {
+            if (!state.soundEnabled) return;
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.frequency.value = freq;
+                gain.gain.value = 0.05;
+                osc.connect(gain); gain.connect(ctx.destination);
+                osc.start(); osc.stop(ctx.currentTime + 0.08);
+            } catch (e) {}
+        }
+        function compressImage(file, maxDim, quality, cb) {
+            const r = new FileReader();
+            r.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    let w = img.width, h = img.height;
+                    if (w > maxDim || h > maxDim) { if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; } else { w = Math.round(w * maxDim / h); h = maxDim; } }
+                    const c = document.createElement('canvas'); c.width = w; c.height = h;
+                    c.getContext('2d').drawImage(img, 0, 0, w, h);
+                    cb(c.toDataURL('image/jpeg', quality));
+                };
+                img.src = e.target.result;
+            };
+            r.readAsDataURL(file);
+        }
+        function copyDailySummaryText() {
+            const txt = `สรุปเช็กชื่อ ${state.currentDate}\n` + getActiveEmployees().map(e => `${e.name}: ${getAttendanceRecord(e.id)?.status || 'ยังไม่เช็กชื่อ'}`).join('\n');
+            const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
+            showToast('คัดลอกสรุปส่ง LINE แล้ว', 'success');
+        }
+        function shareToLine() { window.open(`https://line.me/R/msg/text/?${encodeURIComponent('สรุปเช็กชื่อ ' + state.currentDate)}`, '_blank'); }
+        function exportMonthlyCSV() {
+            const rows = [['ชื่อ', 'ประเภท', 'คงค้างสุทธิ']];
+            getActiveEmployees().forEach(e => rows.push([e.name, e.type === 'daily' ? 'รายวัน' : 'เงินเดือน', getEmployeeUnpaidSummary(e.id).netUnpaid]));
+            const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `report_${state.currentDate}.csv`; a.click();
+        }
+        window.addEventListener('scroll', () => {
+            document.getElementById('scrollTopBtn').classList.toggle('hidden-btn', window.scrollY < 200);
+        });
+    </script>
+</body>
+</html>
