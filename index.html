@@ -141,7 +141,7 @@
             stroke-dashoffset: 0;
             transition: stroke-dashoffset 0.5s linear;
         }
-        /* ลูกเล่นตกแต่งเพิ่ม: เอฟเฟกต์วงคลื่น (Ripple) และลอยตัวนุ่มๆ */
+        /* Ripple and hover float */
         .profile-card:hover {
             transform: translateY(-2px);
             box-shadow: 0 10px 22px -6px rgba(99, 102, 241, 0.22);
@@ -205,7 +205,6 @@
             pointer-events: none;
             animation: confettiFall 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
         }
-        /* เอฟเฟกต์สำหรับ Popup บันทึกข้อมูลเช็กชื่อเสร็จแล้ว */
         @keyframes attPopIn {
             0% { opacity: 0; transform: scale(0.7) translateY(10px); }
             70% { opacity: 1; transform: scale(1.06) translateY(-2px); }
@@ -222,6 +221,15 @@
         .att-check-badge {
             animation: attCheckGlow 1.6s ease-in-out infinite;
         }
+        /* Highlight animation for newly added payment rows */
+        @keyframes payRowFlash {
+            0% { background-color: rgba(16, 185, 129, 0.32); transform: scale(1.01); }
+            50% { background-color: rgba(16, 185, 129, 0.14); }
+            100% { background-color: transparent; transform: scale(1); }
+        }
+        .pay-row-flash {
+            animation: payRowFlash 1.8s ease-out forwards;
+        }
     </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -237,9 +245,13 @@
     <!-- ==================== COMPACT HEADER ==================== -->
     <header class="glass-header border-b border-indigo-100/80 sticky top-0 z-40 shadow-sm">
         <div class="rainbow-top-strip"></div>
+        <!-- Small top-right version label -->
+        <span aria-label="เวอร์ชัน 2.0" class="fixed top-1.5 right-2.5 z-50 text-[9px] font-semibold tracking-wide text-indigo-700/90 bg-white/90 border border-indigo-200/80 px-1.5 py-0.5 rounded-full shadow-sm pointer-events-none select-none">
+            version 2.0
+        </span>
         <div class="max-w-6xl mx-auto px-3 py-2 space-y-2">
             <!-- Row 1: Brand + Realtime Badge + Sound + Add Employee -->
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 pr-14 sm:pr-16">
                 <div class="flex items-center gap-2 min-w-0">
                     <div class="bg-gradient-to-tr from-sky-500 via-indigo-500 to-fuchsia-500 text-white p-1.5 rounded-xl shadow-sm shrink-0">
                         <i data-lucide="users" class="w-4 h-4"></i>
@@ -318,7 +330,10 @@
             <div class="bg-white/95 p-3.5 rounded-2xl border border-indigo-100 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div class="flex items-center gap-2">
                     <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-600"></i>
-                    <h3 class="font-bold text-slate-800 text-sm">ระบบเช็กชื่อพนักงาน</h3>
+                    <div>
+                        <h3 class="font-bold text-slate-800 text-sm">ระบบเช็กชื่อพนักงาน</h3>
+                        <p class="text-[10px] text-slate-400">แตะ 1 ครั้งเพื่อสลับสถานะ • กดค้าง 0.5 วินาทีเพื่อแก้ไขค่าแรง/OT/หมายเหตุ</p>
+                    </div>
                 </div>
                 <button onclick="markAllPresent()" class="btn-interactive inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
                     <i data-lucide="check-check" class="w-3.5 h-3.5"></i> เช็กมาครบทุกคน
@@ -418,7 +433,10 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
                 <div class="lg:col-span-8 bg-white/95 rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
                     <div class="p-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
-                        <h3 class="font-bold text-slate-800 text-sm">ประวัติการจ่ายเงิน & สลิป</h3>
+                        <div class="flex items-center gap-2">
+                            <h3 class="font-bold text-slate-800 text-sm">ประวัติการจ่ายเงิน & สลิป</h3>
+                            <span id="paymentHistoryCountBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">0 รายการ</span>
+                        </div>
                         <input type="text" id="paymentSearchInput" oninput="renderFinanceView()" placeholder="ค้นหาชื่อ..." class="px-3 py-1 text-xs bg-slate-50 border border-slate-200 rounded-lg focus:outline-none">
                     </div>
                     <div class="overflow-x-auto">
@@ -498,7 +516,7 @@
                 </div>
             </div>
 
-            <!-- 2. KPI Summary Cards (5 Cards with MoM & Status Colors) -->
+            <!-- 2. KPI Summary Cards -->
             <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
                 <div class="p-3.5 rounded-2xl bg-gradient-to-br from-rose-500 to-pink-600 text-white shadow-md">
                     <span class="text-[10px] text-rose-100 block">ยอดเงินเดือนพักงานรวม</span>
@@ -923,6 +941,36 @@
         </div>
     </div>
 
+    <!-- Overpay Alert Modal (Popup แจ้งเตือนยอดเงินที่สามารถจ่ายได้สูงสุด) -->
+    <div id="overpayAlertModal" class="modal-backdrop fixed inset-0 z-[70] bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="modal-panel bg-white rounded-3xl max-w-sm w-full p-5 shadow-2xl space-y-3.5">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center shrink-0 shadow-sm">
+                        <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-rose-700 text-sm">ไม่สามารถจ่ายเงินเกินยอดคงค้างได้</h3>
+                        <p class="text-[11px] text-slate-500">กรุณาตรวจสอบยอดเงินที่สามารถจ่ายได้สูงสุด</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('overpayAlertModal')" class="p-1.5 text-slate-400 hover:bg-slate-100 rounded-full">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+            <div id="overpayAlertBody" class="bg-rose-50/70 border border-rose-200 rounded-2xl p-3 space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+            <div class="flex flex-col gap-2">
+                <button type="button" onclick="autoAdjustOverpayRows()" class="btn-interactive w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold shadow-sm flex items-center justify-center gap-1.5">
+                    <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+                    ปรับเป็นยอดสูงสุดอัตโนมัติ
+                </button>
+                <button type="button" onclick="closeModal('overpayAlertModal')" class="btn-interactive w-full py-2.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-semibold">
+                    ตกลง / แก้ไขเอง
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- PIN Modals -->
     <div id="pinModal" class="modal-backdrop fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4">
         <div class="modal-panel bg-white rounded-3xl max-w-xs w-full p-5 text-center space-y-3 shadow-2xl">
@@ -1011,6 +1059,7 @@
             payments: [],
             advances: [],
             selectedUnpaidEmpIds: new Set(),
+            recentPaymentIds: new Set(),
             currentSlipBase64: '',
             currentEmpAvatarBase64: '',
             editingAttEmpId: null,
@@ -1118,7 +1167,7 @@
                 const emps = localStorage.getItem('emp_cache_employees');
                 state.employees = emps ? JSON.parse(emps) : JSON.parse(JSON.stringify(DEFAULT_EMPLOYEES));
                 state.attendance = JSON.parse(localStorage.getItem('emp_cache_attendance') || '[]');
-                // ตอนเริ่มเข้าเว็บ ให้หน้าเช็กชื่อของวันปัจจุบันเริ่มที่สถานะ "ยังไม่เช็กชื่อ" ทุกคน
+                // Start current day unchecked on initial load
                 const todayISO = getLocalTodayISO();
                 state.attendance = state.attendance.filter(a => a.work_date !== todayISO);
                 state.payments = JSON.parse(localStorage.getItem('emp_cache_payments') || '[]');
@@ -1215,15 +1264,31 @@
                                 ...e,
                                 base_wage: Number(e.base_wage || 0),
                                 avatar: normalizeDriveImageUrl(e.avatar || ''),
-                                active: e.active === false || e.active === 'false' ? false : true,
+                                active: e.active === false || e.active === 'false' || e.active === 'FALSE' ? false : true,
                                 manual_unpaid_adjustment: resolvedAdj
                             };
                         }));
                     }
                     if (Array.isArray(result.payments)) {
-                        state.payments = result.payments.map(p => ({ ...p, amount: Number(p.amount || 0), slip_image: normalizeDriveImageUrl(p.slip_image || '') }));
+                        const serverPayments = result.payments.map(p => ({
+                            ...p,
+                            amount: Number(p.amount || 0),
+                            slip_image: normalizeDriveImageUrl(p.slip_image || ''),
+                            created_at: p.created_at || ''
+                        }));
+                        const serverIds = new Set(serverPayments.map(p => p.id));
+                        // Preserve any fresh local payments not yet returned by Google Sheets
+                        const localOnlyRecent = state.payments.filter(p => !serverIds.has(p.id) && state.recentPaymentIds.has(p.id));
+                        if (serverPayments.length >= state.payments.length || localOnlyRecent.length === 0) {
+                            state.payments = [...localOnlyRecent, ...serverPayments];
+                        } else {
+                            // Merge server updates into local list without wiping newer local entries
+                            const serverMap = new Map(serverPayments.map(p => [p.id, p]));
+                            state.payments = state.payments.map(lp => serverMap.get(lp.id) || lp);
+                        }
                     }
                     saveToLocalCache();
+                    renderAll();
                     setRealtimeStatus('online', `บันทึกแล้ว ${new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' })}`);
                     if (!silent) showToast('บันทึกขึ้น Google Sheets เรียบร้อย', 'success');
                 }
@@ -1242,10 +1307,6 @@
 
         function getActiveEmployees() { return state.employees.filter(e => e.active !== false); }
         function getInactiveEmployees() { return state.employees.filter(e => e.active === false); }
-        function isEmployeeActive(emp) {
-            if (!emp) return false;
-            return !(emp.active === false || emp.active === 'false' || emp.active === 'FALSE' || emp.active === 0 || emp.active === '0');
-        }
         function getAttendanceRecord(empId, dateStr = state.currentDate) {
             return state.attendance.find(a => a.emp_id === empId && a.work_date === dateStr) || null;
         }
@@ -1509,6 +1570,9 @@
             if (idx === -1) state.attendance.push(record);
             else state.attendance[idx] = { ...state.attendance[idx], ...record };
             closeModal('attDetailModal');
+            saveToLocalCache();
+            renderFinanceView();
+            renderDashboardView();
             renderAll();
             pushAllStateToGoogleSheets(false);
             showToast('บันทึกรายละเอียดเรียบร้อยแล้ว', 'success');
@@ -1621,7 +1685,7 @@
                             <div class="mt-1.5 text-xs font-bold text-slate-800 truncate w-full">${emp.name}</div>
                             <div class="text-[10px] font-medium ${isHalf ? 'text-amber-600' : 'text-emerald-600'}">${isHalf ? 'ครึ่งวัน/พิเศษ' : 'มาเต็มวัน'}${otAmt > 0 ? ` +OT ฿${otAmt}` : ''}</div>
                             <div class="mt-1.5 inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-500 text-white att-check-badge">
-                                <i data-lucide="arrow-down" class="w-3 h-3"></i>
+                                <i data-lucide="check" class="w-3 h-3"></i>
                             </div>
                         </div>
                     `;
@@ -1647,7 +1711,6 @@
                     totalUnpaid += sum.netUnpaid;
                     unpaidCnt++;
 
-                    // คำนวณยอดจ่ายแล้วในเดือนที่เลือก (รวมโอน/จ่ายเงินสดและจ่ายตรงรายวันในเดือนนั้น)
                     const monthPayments = state.payments
                         .filter(p => p.emp_id === emp.id && String(p.pay_date || '').startsWith(curM))
                         .reduce((s, p) => s + Number(p.amount || 0), 0);
@@ -1666,7 +1729,6 @@
                         }, 0);
                     const monthPaidTotal = monthPayments + monthPaidDirect;
 
-                    // หาข้อมูลการจ่ายครั้งล่าสุดของพนักงานคนนี้
                     const empPaysSorted = state.payments
                         .filter(p => p.emp_id === emp.id)
                         .sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''));
@@ -1704,21 +1766,45 @@
                 }
             });
             unpaidRows.sort((a, b) => b.netUnpaid - a.netUnpaid);
-            const unpaidHtml = unpaidRows.map(r => r.html);
             document.getElementById('finTotalUnpaid').textContent = `฿${totalUnpaid.toLocaleString()}`;
             document.getElementById('finUnpaidPeopleCount').textContent = `${unpaidCnt} คน`;
-            document.getElementById('financeUnpaidList').innerHTML = unpaidHtml.join('') || '<p class="p-5 text-center text-xs text-slate-400">ไม่มียอดคงค้าง</p>';
+            document.getElementById('financeUnpaidList').innerHTML = unpaidRows.map(r => r.html).join('') || '<p class="p-5 text-center text-xs text-slate-400">ไม่มียอดคงค้าง</p>';
             document.getElementById('finTotalAdvances').textContent = `฿${state.advances.reduce((s, a) => s + Number(a.amount), 0).toLocaleString()}`;
             document.getElementById('finAdvancesCount').textContent = `${state.advances.length} รายการ`;
             const monthPays = state.payments.filter(p => (p.pay_date || '').startsWith(curM));
             document.getElementById('finMonthPaid').textContent = `฿${monthPays.reduce((s, p) => s + Number(p.amount), 0).toLocaleString()}`;
 
+            // Keep bulk pay button accurately recalculated
+            let selectedSum = 0;
+            state.selectedUnpaidEmpIds.forEach(id => {
+                if (active.some(e => e.id === id)) {
+                    selectedSum += getEmployeeUnpaidSummary(id).netUnpaid;
+                }
+            });
+            const bulkBtn = document.getElementById('bulkPayBtn');
+            const bulkText = document.getElementById('bulkPayBtnText');
+            if (bulkBtn) bulkBtn.disabled = selectedSum <= 0;
+            if (bulkText) bulkText.textContent = `จ่ายเหมา (฿${selectedSum.toLocaleString()})`;
+
             const q = (document.getElementById('paymentSearchInput').value || '').toLowerCase();
-            document.getElementById('paymentHistoryTbody').innerHTML = state.payments
+            const filteredPayments = state.payments
                 .filter(p => !q || (state.employees.find(e => e.id === p.emp_id)?.name || '').toLowerCase().includes(q))
-                .sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''))
-                .map(p => `
-                    <tr>
+                .sort((a, b) => {
+                    const dateCmp = (b.pay_date || '').localeCompare(a.pay_date || '');
+                    if (dateCmp !== 0) return dateCmp;
+                    const createdCmp = (b.created_at || '').localeCompare(a.created_at || '');
+                    if (createdCmp !== 0) return createdCmp;
+                    return (b.id || '').localeCompare(a.id || '');
+                });
+
+            const countBadge = document.getElementById('paymentHistoryCountBadge');
+            if (countBadge) countBadge.textContent = `${filteredPayments.length} รายการ`;
+
+            document.getElementById('paymentHistoryTbody').innerHTML = filteredPayments
+                .map(p => {
+                    const isRecent = state.recentPaymentIds.has(p.id);
+                    return `
+                    <tr class="${isRecent ? 'pay-row-flash' : ''}">
                         <td class="py-2.5 px-3">${p.pay_date}</td>
                         <td class="py-2.5 px-3 font-bold">${state.employees.find(e => e.id === p.emp_id)?.name || '-'}</td>
                         <td class="py-2.5 px-3 text-slate-500">${p.note || '-'}</td>
@@ -1726,7 +1812,8 @@
                         <td class="py-2.5 px-3 text-center">${p.slip_image ? `<button onclick="viewSlip('${p.id}')" class="text-indigo-600 underline font-semibold">ดูสลิป</button>` : '-'}</td>
                         <td class="py-2.5 px-3 text-center"><button onclick="deletePayment('${p.id}')" class="text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button></td>
                     </tr>
-                `).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">ไม่มีประวัติการจ่ายเงิน</td></tr>';
+                `;
+                }).join('') || '<tr><td colspan="6" class="py-6 text-center text-slate-400">ไม่มีประวัติการจ่ายเงิน</td></tr>';
 
             document.getElementById('advancesHistoryList').innerHTML = state.advances.map(ad => `
                 <div class="p-2.5 flex justify-between items-center text-xs">
@@ -1747,6 +1834,10 @@
             const unpaid = getActiveEmployees().filter(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0);
             state.selectedUnpaidEmpIds.clear();
             unpaid.forEach(e => state.selectedUnpaidEmpIds.add(e.id));
+            let sum = 0;
+            state.selectedUnpaidEmpIds.forEach(id => sum += getEmployeeUnpaidSummary(id).netUnpaid);
+            document.getElementById('bulkPayBtn').disabled = sum <= 0;
+            document.getElementById('bulkPayBtnText').textContent = `จ่ายเหมา (฿${sum.toLocaleString()})`;
             renderFinanceView();
         }
         function openBulkPayModal() {
@@ -1759,14 +1850,41 @@
             const box = document.getElementById('payRecipientsList');
             const opts = getActiveEmployees().map(e => `<option value="${e.id}" ${e.id === empId ? 'selected' : ''}>${e.name}</option>`).join('');
             const row = document.createElement('div');
-            row.className = 'flex items-center gap-2 pay-recipient-row';
+            row.className = 'pay-recipient-row space-y-1 p-2 rounded-2xl bg-slate-50/80 border border-slate-200';
             row.innerHTML = `
-                <select class="flex-1 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold">${opts}</select>
-                <input type="number" min="1" required value="${amount}" placeholder="บาท" class="w-24 px-2.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-bold text-emerald-700">
-                <button type="button" onclick="this.parentElement.remove()" class="text-rose-500 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>
+                <div class="flex items-center gap-2">
+                    <select onchange="updateRecipientRowHint(this.closest('.pay-recipient-row'))" class="flex-1 px-2.5 py-2 bg-white border border-slate-200 rounded-xl text-xs font-semibold focus:outline-none">${opts}</select>
+                    <input type="number" min="1" required value="${amount}" placeholder="บาท" oninput="updateRecipientRowHint(this.closest('.pay-recipient-row'))" class="w-24 px-2.5 py-2 bg-white border-2 border-slate-200 rounded-xl text-xs font-bold text-emerald-700 focus:outline-none transition-colors">
+                    <button type="button" onclick="this.closest('.pay-recipient-row').remove()" class="text-rose-500 p-1 hover:bg-rose-50 rounded-lg"><i data-lucide="x" class="w-4 h-4"></i></button>
+                </div>
+                <div class="pay-row-hint text-[10px] font-medium px-1 flex items-center justify-between text-slate-500"></div>
             `;
             box.appendChild(row);
+            attachSmartNumericInputs(row);
+            updateRecipientRowHint(row);
             lucide.createIcons();
+        }
+
+        function updateRecipientRowHint(row) {
+            if (!row) return;
+            const sel = row.querySelector('select');
+            const input = row.querySelector('input[type="number"]');
+            const hint = row.querySelector('.pay-row-hint');
+            if (!sel || !input || !hint) return;
+            const empId = sel.value;
+            const maxPayable = empId ? getEmployeeUnpaidSummary(empId).netUnpaid : 0;
+            const entered = Number(input.value || 0);
+            const isOver = entered > maxPayable;
+
+            if (isOver) {
+                input.classList.remove('border-slate-200', 'text-emerald-700');
+                input.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-600');
+                hint.innerHTML = `<span class="text-rose-600 font-bold">เกินยอดคงค้าง!</span><span class="text-rose-600 font-bold">คงค้างสูงสุด: ฿${maxPayable.toLocaleString()}</span>`;
+            } else {
+                input.classList.remove('border-rose-500', 'bg-rose-50', 'text-rose-600');
+                input.classList.add('border-slate-200', 'text-emerald-700');
+                hint.innerHTML = `<span class="text-slate-400">ยอดเงินที่จ่ายได้</span><span class="font-semibold ${maxPayable > 0 ? 'text-indigo-600' : 'text-slate-400'}">คงค้างสูงสุด: ฿${maxPayable.toLocaleString()}</span>`;
+            }
         }
 
         function openPaymentModal(empId = '', amount = '') {
@@ -1778,26 +1896,144 @@
             openModal('paymentModal');
         }
 
+        function showOverpayAlertPopup(violations) {
+            const body = document.getElementById('overpayAlertBody');
+            if (body) {
+                body.innerHTML = violations.map(v => `
+                    <div class="bg-white rounded-xl p-2.5 border border-rose-200 shadow-sm space-y-1">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-slate-800">${v.name}</span>
+                            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">เกิน ฿${(v.entered - v.maxPayable).toLocaleString()}</span>
+                        </div>
+                        <div class="flex items-center justify-between text-[11px]">
+                            <span class="text-slate-500">ยอดที่กรอก: <strong class="text-rose-600">฿${v.entered.toLocaleString()}</strong></span>
+                            <span class="text-slate-500">ยอดเงินที่สามารถจ่ายได้สูงสุด: <strong class="text-emerald-600">฿${v.maxPayable.toLocaleString()}</strong></span>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            openModal('overpayAlertModal');
+            lucide.createIcons();
+        }
+
+        function autoAdjustOverpayRows() {
+            const rows = Array.from(document.querySelectorAll('.pay-recipient-row'));
+            const remainingMap = new Map();
+
+            rows.forEach(r => {
+                const empId = r.querySelector('select')?.value;
+                const input = r.querySelector('input[type="number"]');
+                if (!empId || !input) return;
+
+                if (!remainingMap.has(empId)) {
+                    remainingMap.set(empId, getEmployeeUnpaidSummary(empId).netUnpaid);
+                }
+                const remaining = remainingMap.get(empId);
+                const val = Number(input.value || 0);
+
+                if (val > remaining) {
+                    input.value = Math.max(0, remaining);
+                    remainingMap.set(empId, 0);
+                } else {
+                    remainingMap.set(empId, Math.max(0, remaining - val));
+                }
+                updateRecipientRowHint(r);
+            });
+
+            closeModal('overpayAlertModal');
+            showToast('ปรับยอดเป็นยอดสูงสุดที่จ่ายได้แล้ว', 'info');
+        }
+
         function submitPaymentForm(e) {
             e.preventDefault();
             const payDate = document.getElementById('payDateInput').value;
             const note = document.getElementById('payNoteInput').value.trim();
-            const rows = document.querySelectorAll('.pay-recipient-row');
+            const rows = Array.from(document.querySelectorAll('.pay-recipient-row'));
+
+            // Sum amounts per employee across all rows in this slip to check against netUnpaid
+            const empTotals = new Map();
             rows.forEach(r => {
-                const empId = r.querySelector('select').value;
-                const amt = Number(r.querySelector('input').value || 0);
+                const empId = r.querySelector('select')?.value;
+                const amt = Number(r.querySelector('input[type="number"]')?.value || 0);
                 if (empId && amt > 0) {
-                    state.payments.push({ id: 'pay_' + Date.now() + Math.random().toString(36).slice(2, 5), emp_id: empId, pay_date: payDate, amount: amt, note, slip_image: state.currentSlipBase64 });
+                    empTotals.set(empId, (empTotals.get(empId) || 0) + amt);
                 }
             });
+
+            const violations = [];
+            empTotals.forEach((totalEntered, empId) => {
+                const emp = state.employees.find(x => x.id === empId);
+                const maxPayable = getEmployeeUnpaidSummary(empId).netUnpaid;
+                if (totalEntered > maxPayable) {
+                    violations.push({
+                        empId,
+                        name: emp ? emp.name : '-',
+                        entered: totalEntered,
+                        maxPayable
+                    });
+                }
+            });
+
+            if (violations.length > 0) {
+                rows.forEach(r => updateRecipientRowHint(r));
+                showOverpayAlertPopup(violations);
+                return;
+            }
+
+            const nowIso = new Date().toISOString();
+            const newIds = [];
+            rows.forEach((r, idx) => {
+                const empId = r.querySelector('select').value;
+                const amt = Number(r.querySelector('input[type="number"]').value || 0);
+                if (empId && amt > 0) {
+                    const newId = 'pay_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+                    state.payments.push({
+                        id: newId,
+                        emp_id: empId,
+                        pay_date: payDate,
+                        amount: amt,
+                        note,
+                        slip_image: state.currentSlipBase64,
+                        created_at: nowIso
+                    });
+                    state.recentPaymentIds.add(newId);
+                    newIds.push(newId);
+                }
+            });
+            if (newIds.length === 0) {
+                showToast('กรุณาระบุจำนวนเงินที่มากกว่า 0', 'error');
+                return;
+            }
+            try {
+                localStorage.setItem('emp_recent_payment_ids', JSON.stringify(Array.from(state.recentPaymentIds)));
+            } catch (err) {}
+            // Clear search filter so the newly added payment row is immediately visible
+            const searchEl = document.getElementById('paymentSearchInput');
+            if (searchEl) searchEl.value = '';
+
             state.selectedUnpaidEmpIds.clear();
             closeModal('paymentModal');
+            saveToLocalCache();
+            renderFinanceView();
+            renderDashboardView();
             renderAll();
+            showToast('บันทึกการจ่ายเงินและอัปเดตประวัติเรียบร้อยแล้ว', 'success');
+
+            // Remove highlight flash state after animation completes
+            setTimeout(() => {
+                newIds.forEach(id => state.recentPaymentIds.delete(id));
+                try {
+                    localStorage.setItem('emp_recent_payment_ids', JSON.stringify(Array.from(state.recentPaymentIds)));
+                } catch (err) {}
+            }, 2200);
+
             pushAllStateToGoogleSheets(false);
         }
 
         function deletePayment(id) {
             state.payments = state.payments.filter(p => p.id !== id);
+            state.recentPaymentIds.delete(id);
+            saveToLocalCache();
             renderAll();
             pushAllStateToGoogleSheets(true);
         }
@@ -1839,6 +2075,7 @@
                 note: document.getElementById('advNoteInput').value.trim()
             });
             closeModal('advanceModal');
+            saveToLocalCache();
             renderAll();
             pushAllStateToGoogleSheets(false);
         }
@@ -1863,7 +2100,6 @@
             const allActive = getActiveEmployees();
             const inactiveEmps = getInactiveEmployees();
 
-            // กรองรายชื่อพนักงานตามกลุ่มและแผนก
             let filteredActive = allActive.filter(e => {
                 if (empGroup !== 'all' && e.type !== empGroup) return false;
                 if (dept === 'daily_ops' && e.type !== 'daily') return false;
@@ -1874,14 +2110,12 @@
 
             const targetEmployees = payStatus === 'suspended' ? inactiveEmps : filteredActive;
 
-            // ยอดเงินเดือนพักงานรวม (พนักงานที่ถูกนำออก/พักงาน)
             const suspendedAmt = inactiveEmps.reduce((s, e) => s + Number(e.base_wage || 0), 0);
             const suspendedEl = document.getElementById('dashKpiSuspendedAmt');
             const suspendedCntEl = document.getElementById('dashKpiSuspendedCnt');
             if (suspendedEl) suspendedEl.textContent = `฿${suspendedAmt.toLocaleString()}`;
             if (suspendedCntEl) suspendedCntEl.textContent = `${inactiveEmps.length} คน`;
 
-            // กรองช่วงเวลา
             const curM = state.currentDate.slice(0, 7);
             const curY = state.currentDate.slice(0, 4);
             const curMonthNum = parseInt(state.currentDate.slice(5, 7), 10);
@@ -1903,7 +2137,6 @@
             const rate = mAtt.length ? Math.round((mAtt.filter(a => a.status === 'present' || a.status === 'half').length / mAtt.length) * 100) : 0;
             document.getElementById('dashKpiAttRate').textContent = `มา ${rate}%`;
 
-            // คำนวณยอดค้างจ่ายรวม & รายการเกินกำหนด
             const unpaidListAll = targetEmployees
                 .map(emp => ({ emp, sum: getEmployeeUnpaidSummary(emp.id) }))
                 .filter(x => {
@@ -1916,7 +2149,6 @@
             const unpaidCntEl = document.getElementById('dashKpiUnpaidCnt');
             if (unpaidCntEl) unpaidCntEl.textContent = `${unpaidListAll.length} คน`;
 
-            // อัตราชำระเงินตรงเวลา & รายการเกินกำหนด
             const totalStaffCnt = Math.max(targetEmployees.length, 1);
             const onTimeCnt = targetEmployees.filter(emp => getEmployeeUnpaidSummary(emp.id).netUnpaid === 0).length;
             const onTimeRate = Math.round((onTimeCnt / totalStaffCnt) * 100);
@@ -1935,7 +2167,6 @@
             document.getElementById('dashKpiStaff').textContent = `${targetEmployees.length} คน`;
             document.getElementById('dashKpiStaffSplit').textContent = `รายวัน ${targetEmployees.filter(e => e.type === 'daily').length} • เดือน ${targetEmployees.filter(e => e.type === 'salaried').length}`;
 
-            // 1. สัดส่วนค่าใช้จ่ายเดือนนี้ (รายวัน vs เงินเดือน vs เบิกล่วงหน้า)
             let dailyEarnedM = 0;
             let salariedEarnedM = 0;
             targetEmployees.forEach(emp => {
@@ -1964,7 +2195,6 @@
                 </div>
             `).join('');
 
-            // 2. กราฟแท่งเปรียบเทียบค่าแรงที่เกิดขึ้น vs ยอดจ่ายจริง (7 วันย้อนหลัง)
             const chart = document.getElementById('dash7DayChart');
             const days = [];
             let maxVal = 100;
@@ -1991,7 +2221,6 @@
                 `;
             }).join('');
 
-            // 3. อันดับพนักงานที่มียอดคงค้างสุทธิสูงสุด
             const unpaidList = [...unpaidListAll]
                 .sort((a, b) => b.sum.netUnpaid - a.sum.netUnpaid)
                 .slice(0, 5);
@@ -2012,7 +2241,6 @@
                 </div>
             `).join('') : '<p class="py-5 text-center text-xs text-slate-400">ยอดเยี่ยม! ไม่มียอดคงค้างในเงื่อนไขที่เลือก</p>';
 
-            // 4. รายการเบิกล่วงหน้าล่าสุด
             const recentAdv = [...state.advances]
                 .sort((a, b) => (b.adv_date || '').localeCompare(a.adv_date || ''))
                 .slice(0, 5);
@@ -2134,9 +2362,9 @@
                         <td class="py-2.5 px-3 text-right font-bold text-sky-700">${earned.toLocaleString()}</td>
                         <td class="py-2.5 px-3 text-right font-bold text-emerald-600">${paid.toLocaleString()}</td>
                         <td class="py-2.5 px-3 text-right">
-                            <span class="inline-flex items-center font-bold px-2.5 py-1 rounded-xl border ${netUnpaid > 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
+                            <button type="button" onclick="openEditNetBalanceModal('${emp.id}')" class="inline-flex items-center font-bold px-2.5 py-1 rounded-xl border hover:scale-105 transition ${netUnpaid > 0 ? 'bg-rose-50 text-rose-600 border-rose-200' : 'bg-slate-50 text-slate-500 border-slate-200'}">
                                 ${netUnpaid.toLocaleString()}
-                            </span>
+                            </button>
                         </td>
                     </tr>
                 `;
@@ -2337,7 +2565,6 @@
             if (!emp) return;
             emp.active = false;
             emp.updated_at = new Date().toISOString();
-            // ล้างออกจากรายการที่เลือกจ่ายเหมาค้างไว้ในหน้าการเงิน
             state.selectedUnpaidEmpIds.delete(empId);
             saveToLocalCache();
             renderAll();
@@ -2393,14 +2620,10 @@
             modal.classList.add('is-open');
             enhanceSingleModalWithJS(modal);
             attachSmartNumericInputs(modal);
-            // โฟกัสช่องกรอกรหัสหรือจำนวนเงินอัตโนมัติทันทีที่เปิด Popup
             setTimeout(() => autoFocusModalInput(modal), 180);
         }
         function closeModal(id) { document.getElementById(id)?.classList.remove('is-open'); }
 
-        /**
-         * ตกแต่ง Popup ทุกตัวด้วย JavaScript ให้สวยงามมีแถบสีรุ้งและเงามิติ
-         */
         function enhanceAllModalsWithJS() {
             document.querySelectorAll('.modal-backdrop').forEach(enhanceSingleModalWithJS);
         }
@@ -2416,9 +2639,6 @@
             panel.prepend(bar);
         }
 
-        /**
-         * โฟกัสช่องกรอกข้อมูล (รหัส PIN / จำนวนเงิน / ชื่อ) อัตโนมัติเมื่อเปิด Popup
-         */
         function autoFocusModalInput(modal) {
             if (!modal) return;
             const prioritySelectors = [
@@ -2437,9 +2657,6 @@
             }
         }
 
-        /**
-         * ตัดเลข 0 นำหน้าออกอัตโนมัติสำหรับช่องกรอกจำนวนเงิน / ตัวเลขทั้งหมด
-         */
         function attachSmartNumericInputs(scope = document) {
             scope.querySelectorAll('input[type="number"]').forEach(input => {
                 if (input.dataset.smartZeroBound === '1') return;
@@ -2456,9 +2673,6 @@
             });
         }
 
-        /**
-         * ลูกเล่นพลุกระดาษ (Confetti) + เสียงฉลองเบาๆ เมื่อบันทึกข้อมูลเสร็จ
-         */
         function triggerSaveCelebration() {
             const colors = ['#10b981', '#06b6d4', '#6366f1', '#ec4899', '#f59e0b', '#a855f7'];
             for (let i = 0; i < 22; i++) {
