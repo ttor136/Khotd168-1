@@ -350,7 +350,7 @@
         .pp-chips { display: flex; flex-wrap: wrap; gap: 7px; }
         .pp-chip { min-height: 38px; padding: 0 13px; border-radius: 99px; font-size: 13.5px; font-weight: 500; background: var(--panel2); border: 1px solid var(--line); color: var(--ink2); }
         .pp-seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
-        .pp-seg.four { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); }
+        .pp-seg.four { grid-auto-flow: row; grid-template-columns: repeat(3, 1fr); }
         .pp-opt { min-height: 50px; border-radius: 13px; font-size: 14px; font-weight: 500; background: var(--panel2); border: 1.5px solid var(--line); color: var(--ink2); display: flex; align-items: center; justify-content: center; gap: 7px; padding: 6px 8px; line-height: 1.25; }
         .pp-seg.four .pp-opt { flex-direction: column; min-height: 72px; font-size: 13px; }
         .pp-opt svg { width: 19px; height: 19px; flex: none; }
@@ -463,11 +463,11 @@
         .dash-donut .dash-leg span { display: flex; align-items: baseline; gap: 0; min-width: 0; } .dash-donut .dash-leg span { white-space: nowrap; } .dash-donut .dash-leg i { flex: none; }
         .dash-p.multi:not(.low) .dash-donut { gap: 13px; } .dash-p.multi:not(.low) .dash-donut svg { width: 108px; height: 108px; }
         .dash-donut .dash-leg b { margin-left: auto; padding-left: 10px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
-        .dash-big { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-top: 20px; } .dash-big p { font-size: 14px; font-weight: 500; } .dash-big b { font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.2; }
+        .dash-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; } .dash-big p { font-size: 14px; font-weight: 500; } .dash-big b { font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.2; }
         .dash-none { min-height: 130px; display: grid; place-items: center; text-align: center; font-size: 14px; color: var(--mut); }
         #dashTip { position: fixed; z-index: 90; pointer-events: none; padding: 9px 12px; border-radius: 11px; font-size: 13px; line-height: 1.55; white-space: pre-line; background: #071331; color: #fff; border: 1px solid #3f5f9f; opacity: 0; transition: opacity .12s; max-width: 240px; } #dashTip.on { opacity: 1; }
         @media (max-width: 980px) { .dash-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dash-main { grid-template-columns: minmax(0, 1fr); } }
-        @media (max-width: 600px) { .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-p { padding: 16px 14px; } .dash-p.multi, .dash-p.multi.low { grid-template-columns: minmax(0, 1fr); } .dash-seg { width: 100%; } .dash-seg button { flex: 1; padding: 0 6px; } .dash-big { grid-template-columns: 1fr 1fr; } .dash-k b { font-size: 21px; } }
+        @media (max-width: 600px) { .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-p { padding: 16px 14px; } .dash-p.multi, .dash-p.multi.low { grid-template-columns: minmax(0, 1fr); } .dash-seg { width: 100%; } .dash-seg button { flex: 1; padding: 0 6px; } .dash-big { gap: 8px; } .dash-k b { font-size: 21px; } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .att-summary-card { opacity: 1; } }
 
         /* ==================== โทนสว่าง: ส่วนที่ใช้คลาสสำเร็จรูป ==================== */
@@ -622,7 +622,7 @@
                     <h3 class="font-bold text-white text-sm">ระบบเช็กชื่อพนักงาน</h3>
                 </div>
                 <button onclick="markAllPresent()" class="btn-interactive inline-flex items-center justify-center gap-1.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-sm">
-                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i> เช็กมาครบทุกคน
+                    <i data-lucide="check-check" class="w-3.5 h-3.5"></i> เช็กมาครบทุกคนที่เหลือ
                 </button>
             </div>
 
@@ -803,7 +803,7 @@
                                 <th class="py-2.5 px-3 text-center">หยุด/ลา</th>
                                 <th class="py-2.5 px-3 text-right">ค่าแรงรวม</th>
                                 <th class="py-2.5 px-3 text-right">จ่ายแล้ว</th>
-                                <th class="py-2.5 px-3 text-right">คงค้างสุทธิ</th>
+                                <th class="py-2.5 px-3 text-right">คงค้างสะสมถึงตอนนี้</th>
                             </tr>
                         </thead>
                         <tbody id="monthlyReportTbody" class="divide-y divide-slate-700/70"></tbody>
@@ -868,8 +868,7 @@
         const ATT_OPTIONS = [
             { id: 'present', label: 'มาทำงาน', icon: 'check', tone: '#0b8a61' },
             { id: 'half', label: 'ครึ่งวัน/พิเศษ', icon: 'clock-3', tone: '#a86400' },
-            { id: 'leave', label: 'ลางาน', icon: 'calendar-off', tone: '#5f4bd6' },
-            { id: 'absent', label: 'หยุด', icon: 'x', tone: '#c21f4b' }
+            { id: 'absent', label: 'หยุด/ลา', icon: 'x', tone: '#c21f4b' }
         ];
 
         function buildPopups() {
@@ -937,6 +936,9 @@
                             <div class="pp-seg" data-seg="empTypeInput"><button type="button" class="pp-opt" data-val="daily">${ppIcon('sun')}รายวัน</button><button type="button" class="pp-opt" data-val="salaried">${ppIcon('calendar-days')}เงินเดือน</button></div>
                             <select id="empTypeInput" class="hidden" onchange="syncEmpTypeUI()"><option value="daily">รายวัน</option><option value="salaried">เงินเดือน</option></select></div>
                         ${ppMoney({ id: 'empWageInput', label: '<span id="empWageLabel">ค่าแรงต่อวัน</span>', attrs: 'min="0" required' })}
+                        <div id="wageScopeBox" class="pp-f hidden"><span class="pp-lab">ค่าแรงใหม่เริ่มใช้</span>
+                            <div class="pp-seg" data-seg="empWageScope"><button type="button" class="pp-opt" data-val="now">วันนี้เป็นต้นไป</button><button type="button" class="pp-opt" data-val="month">ทั้งเดือนนี้</button><button type="button" class="pp-opt" data-val="all">ย้อนหลังทั้งหมด</button></div>
+                            <select id="empWageScope" class="hidden" onchange="syncWageScopeUI()"><option value="now">now</option><option value="month">month</option><option value="all">all</option></select><small id="wageScopeNote"></small></div>
                         <div class="pp-row">
                             ${ppField('empPhoneInput', 'เบอร์โทร', '<input type="tel" id="empPhoneInput" inputmode="tel" placeholder="ไม่บังคับ" autocomplete="off">')}
                             ${ppField('empNoteInput', 'หมายเหตุ', '<input type="text" id="empNoteInput" placeholder="ไม่บังคับ" autocomplete="off">')}
@@ -1061,6 +1063,7 @@
             const id = ev.target.id;
             if (id === 'attModalWageInput' || id === 'attModalOtInput') updateAttTotal();
             else if (id === 'advAmountInput') updateAdvancePreview();
+            else if (id === 'empWageInput') syncWageScopeUI();
             else if (id === 'pinInput' && ev.target.value.length === 4) verifyPin();
             else if (id === 'newPinInput') ev.target.value = ev.target.value.replace(/\D/g, '');
             if (ev.target.closest('.pay-recipient-row')) updatePayTotal();
@@ -1126,13 +1129,86 @@
             updateThemeUI();
         }
 
-        // ค่าแรงของหนึ่งแถว: เงินเดือนที่ไม่ได้ใส่ค่าแรงเอง คิดจากเงินเดือน ÷ 30
+        // ==================== สูตรค่าแรง (ใช้ที่เดียวกันทั้งเว็บ) ====================
+        // เงินเดือน: คิดเป็นหน่วยวัน เต็มเดือน = 30 หน่วย ไม่ว่าเดือนนั้นมี 28 หรือ 31 วัน
+        // มา = 1, ครึ่งวัน = 0.5, หยุด/ลาไม่เกิน FREE_OFF_DAYS วันแรกของเดือน = 1, เกินจากนั้น = 0
+        const FREE_OFF_DAYS = 2;
+        const NO_PAY = { base: 0, ot: 0, total: 0 };
+        const isOffDay = a => a.status === 'absent' || a.status === 'leave';
+        const isWorkDay = a => a.status === 'present' || a.status === 'half';
         function getDayWage(emp) { return emp.type === 'daily' ? Number(emp.base_wage || 0) : Math.round(Number(emp.base_wage || 0) / 30); }
+        // ค่าแรงของวันเดียวแบบคร่าวๆ ใช้แสดงใน popup ก่อนบันทึก
         function getRowPay(emp, a) {
-            if (a.status !== 'present' && a.status !== 'half') return { base: 0, ot: 0, total: 0 };
+            if (!isWorkDay(a)) return NO_PAY;
             const saved = Number(a.wage || 0), ot = Number(a.ot_amount || 0);
             const base = saved > 0 ? saved : a.status === 'present' ? getDayWage(emp) : Math.round(getDayWage(emp) / 2);
             return { base, ot, total: base + ot };
+        }
+        // ค่าแรงจริงทุกวันของพนักงานหนึ่งคน: Map(id ของแถวเช็กชื่อ -> { base, ot, total })
+        function getEmpPays(emp) {
+            const out = new Map(), months = {};
+            state.attendance.forEach(a => {
+                if (a.emp_id !== emp.id) return;
+                // แถวที่จำเงินเดือนไว้ (salary_base) คิดแบบเงินเดือนเสมอ แม้ภายหลังเปลี่ยนประเภทพนักงาน
+                if (Number(a.salary_base) > 0 || emp.type === 'salaried') (months[String(a.work_date).slice(0, 7)] ||= []).push(a);
+                else out.set(a.id, getRowPay(emp, a));
+            });
+            Object.entries(months).forEach(([ym, rows]) => {
+                rows.sort((x, y) => String(x.work_date).localeCompare(String(y.work_date)));
+                const daysInMonth = new Date(Number(ym.slice(0, 4)), Number(ym.slice(5, 7)), 0).getDate();
+                const complete = new Set(rows.map(a => a.work_date)).size >= daysInMonth;
+                const cap = 30 - Math.max(0, rows.filter(isOffDay).length - FREE_OFF_DAYS) - rows.filter(a => a.status === 'half').length * 0.5;
+                let used = 0, off = 0;
+                const units = rows.map(a => {
+                    const want = a.status === 'present' ? 1 : a.status === 'half' ? 0.5 : ++off <= FREE_OFF_DAYS ? 1 : 0;
+                    const u = Math.max(0, Math.min(want, cap - used));
+                    used += u;
+                    return u;
+                });
+                if (complete && used < cap) { // เดือนสั้น เช็กครบทุกวันแล้วได้เต็มเดือน
+                    let i = units.length - 1;
+                    while (i > 0 && !units[i]) i--;
+                    units[i] += cap - used;
+                }
+                let exact = 0, given = 0;
+                rows.forEach((a, i) => {
+                    const ot = isWorkDay(a) ? Number(a.ot_amount || 0) : 0, typed = isWorkDay(a) ? Number(a.wage || 0) : 0;
+                    let base = typed;
+                    if (!(typed > 0)) { // ปัดเศษแบบสะสม เพื่อให้รวมทั้งเดือนตรงพอดี
+                        exact += units[i] * Number(a.salary_base || emp.base_wage || 0) / 30;
+                        base = Math.round(exact) - given;
+                        given += base;
+                    }
+                    out.set(a.id, { base, ot, total: base + ot });
+                });
+            });
+            return out;
+        }
+        function offDayNote(emp, rec) {
+            const n = state.attendance.filter(a => a.emp_id === emp.id && isOffDay(a) && String(a.work_date).slice(0, 7) === rec.work_date.slice(0, 7) && a.work_date <= rec.work_date).length;
+            return n <= FREE_OFF_DAYS ? `หยุดฟรี ${n}/${FREE_OFF_DAYS}` : `หยุดเกิน หัก ฿${getDayWage(emp)}`;
+        }
+        // เปลี่ยนค่าแรง/ประเภท: วันก่อน from ใช้ค่าเดิม ตั้งแต่ from ใช้ค่าใหม่
+        function applyWageChange(old, next, scope) {
+            const today = getLocalTodayISO();
+            const from = scope === 'all' ? '0000-00-00' : scope === 'month' ? today.slice(0, 7) + '-01' : today;
+            const oldW = Number(old.base_wage || 0), newW = Number(next.base_wage || 0);
+            state.attendance = state.attendance.map(a => {
+                if (a.emp_id !== old.id) return a;
+                const wage = Number(a.wage || 0), wasSalary = Number(a.salary_base) > 0 || old.type === 'salaried';
+                if (a.work_date < from) {
+                    if (wasSalary) return { ...a, salary_base: Number(a.salary_base) || oldW };
+                    return wage > 0 || !isWorkDay(a) ? a : { ...a, wage: getRowPay(old, a).base };
+                }
+                if (next.type === 'salaried') return { ...a, salary_base: newW, wage: !wasSalary && (wage === oldW || wage === Math.round(oldW / 2)) ? 0 : wage };
+                const full = a.status === 'present' ? newW : Math.round(newW / 2);
+                const auto = wage === 0 || (!wasSalary && wage === (a.status === 'present' ? oldW : Math.round(oldW / 2)));
+                return { ...a, salary_base: 0, wage: isWorkDay(a) ? (auto ? full : wage) : 0 };
+            });
+        }
+        // คนที่ยังต้องจ่าย: พนักงานปัจจุบัน และคนที่นำออกแล้วแต่ยังมียอดค้าง
+        function getPayableEmployees() {
+            return [...getActiveEmployees(), ...getInactiveEmployees().filter(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0)];
         }
         const avatarHTML = (emp, style = '') => `<div class="pp-ava bg-gradient-to-br ${getAvatarGradient(emp.id)}" style="${style}">${renderAvatarContent(emp, 'text-sm')}</div>`;
 
@@ -1421,7 +1497,7 @@
         // baseline = ข้อมูลล่าสุดที่อยู่ในชีต สิ่งที่ต่างจาก baseline คือรายการที่ยังไม่ได้กดบันทึก
         const SYNC_TABLES = {
             employees: { key: x => x.id, fields: ['name', 'type', 'base_wage', 'phone', 'note', 'avatar', 'active'] },
-            attendance: { key: x => `${x.emp_id}|${x.work_date}`, fields: ['status', 'wage', 'ot_amount', 'note', 'paid_direct'] },
+            attendance: { key: x => `${x.emp_id}|${x.work_date}`, fields: ['status', 'wage', 'ot_amount', 'note', 'paid_direct', 'salary_base'] },
             payments: { key: x => x.id, fields: ['emp_id', 'pay_date', 'amount', 'note', 'slip_image'] },
             advances: { key: x => x.id, fields: ['emp_id', 'adv_date', 'amount', 'note'] }
         };
@@ -1440,7 +1516,7 @@
                 const v = rec[f];
                 if (f === 'active') return v !== false;
                 if (f === 'paid_direct') return v === true;
-                if (['wage', 'ot_amount', 'amount', 'base_wage'].includes(f)) return Number(v || 0);
+                if (['wage', 'ot_amount', 'amount', 'base_wage', 'salary_base'].includes(f)) return Number(v || 0);
                 return String(v ?? '');
             }));
         }
@@ -1495,12 +1571,14 @@
         const normalizePayment = p => ({ ...p, amount: Number(p.amount || 0), slip_image: normalizeDriveImageUrl(p.slip_image || '') });
         function normalizeRemote(data) {
             const localOt = new Map(state.attendance.map(a => [a.id, Number(a.ot_amount || 0)]));
+            const localSalary = new Map(state.attendance.map(a => [a.id, Number(a.salary_base || 0)]));
             return {
                 employees: deduplicateEmployees((data.employees || []).map(normalizeEmployee)),
                 attendance: (data.attendance || []).map(a => ({
                     ...a,
                     wage: Number(a.wage || 0),
                     ot_amount: Number(a.ot_amount ?? localOt.get(a.id) ?? 0),
+                    salary_base: Number(a.salary_base ?? localSalary.get(a.id) ?? 0),
                     paid_direct: a.paid_direct === true || a.paid_direct === 'true'
                 })),
                 payments: (data.payments || []).map(normalizePayment),
@@ -1581,11 +1659,17 @@
                 saving = true;
                 setRealtimeStatus('syncing', 'กำลังบันทึก...');
                 try {
-                    const latest = await fetchAllFromBackend();
-                    if (latest.status !== 'ok') { handleBackendRefusal(latest, 'push'); return false; }
-                    absorbRemote(latest);
-                    const sent = clone(pickTables(state));
-                    const result = await postToBackend({ action: 'syncAll', ...sent });
+                    // ถ้ามีเครื่องอื่นบันทึกแทรกระหว่างอ่านกับเขียน ชีตจะตอบ conflict แล้วเริ่มอ่านและรวมใหม่
+                    let sent, result;
+                    for (let round = 0; round < 6; round++) {
+                        const latest = await fetchAllFromBackend();
+                        if (latest.status !== 'ok') { handleBackendRefusal(latest, 'push'); return false; }
+                        absorbRemote(latest);
+                        sent = clone(pickTables(state));
+                        result = await postToBackend({ action: 'syncAll', base_rev: latest.rev, ...sent });
+                        if (result.status !== 'conflict') break;
+                        await new Promise(done => setTimeout(done, 300 + Math.random() * 900));
+                    }
                     if (result.status !== 'ok') { handleBackendRefusal(result, 'push'); return false; }
 
                     // รูปที่ส่งไปกลายเป็นลิงก์ Drive แล้ว จึงใช้ค่าที่ชีตตอบกลับ เว้นรายการที่ผู้ใช้แก้ต่อระหว่างบันทึก
@@ -1652,32 +1736,20 @@
 
         function getEmployeeUnpaidSummary(empId) {
             const emp = state.employees.find(e => e.id === empId);
-            if (!emp) return { earned: 0, paid: 0, advances: 0, manualAdj: 0, netUnpaid: 0, unpaidDays: [] };
-            const empAtts = state.attendance.filter(a => a.emp_id === empId && (a.status === 'present' || a.status === 'half'));
-            let earned = 0;
-            let paidDirect = 0;
-            const unpaidDays = [];
-            empAtts.forEach(a => {
-                const savedWage = Number(a.wage || 0);
-                const ot = Number(a.ot_amount || 0);
-                const baseDay = emp.type === 'daily'
-                    ? Number(emp.base_wage || 0)
-                    : Math.round(Number(emp.base_wage || 0) / 30);
-                const rowWage = savedWage > 0
-                    ? savedWage + ot
-                    : (a.status === 'present' ? baseDay + ot : Math.round(baseDay / 2) + ot);
-                if (!a.paid_direct) {
-                    earned += rowWage;
-                    if (rowWage > 0) unpaidDays.push(a);
-                } else {
-                    paidDirect += rowWage;
-                }
+            if (!emp) return { earned: 0, paid: 0, advances: 0, manualAdj: 0, netUnpaid: 0 };
+            const pays = getEmpPays(emp);
+            let earned = 0, paidDirect = 0;
+            state.attendance.forEach(a => {
+                const pay = a.emp_id === empId ? pays.get(a.id) : null;
+                if (!pay) return;
+                earned += pay.total;
+                if (a.paid_direct) paidDirect += pay.total;
             });
             const paid = state.payments.filter(p => p.emp_id === empId).reduce((s, p) => s + Number(p.amount), 0) + paidDirect;
             const advances = state.advances.filter(ad => ad.emp_id === empId).reduce((s, ad) => s + Number(ad.amount), 0);
             const manualAdj = Number(emp.manual_unpaid_adjustment || 0);
-            const netUnpaid = Math.max(0, Math.round((earned - (paid - paidDirect) - advances + manualAdj) * 100) / 100);
-            return { earned, paid, advances, manualAdj, netUnpaid, unpaidDays };
+            const netUnpaid = Math.max(0, Math.round((earned - paid - advances + manualAdj) * 100) / 100);
+            return { earned, paid, advances, manualAdj, netUnpaid };
         }
 
         function getAvatarGradient(empId) {
@@ -1759,16 +1831,11 @@
                 ringClass = 'border-amber-400 bg-gradient-to-br from-amber-500 to-orange-600 text-white';
                 badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500 text-slate-950">ครึ่งวัน/พิเศษ</span>`;
                 sub = `+฿${Number(rec.wage || 0) + otAmt}`;
-            } else if (status === 'leave') {
-                cardBg = 'bg-indigo-950/60 border-indigo-500/60';
-                ringClass = 'border-indigo-400 bg-indigo-900 text-indigo-200';
-                badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-600 text-white">ลางาน</span>`;
-                sub = 'ลา';
-            } else if (status === 'absent') {
+            } else if (status === 'absent' || status === 'leave') {
                 cardBg = 'bg-rose-950/60 border-rose-500/70';
                 ringClass = 'border-rose-400 bg-rose-900 text-rose-200';
                 badge = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600 text-white">หยุด</span>`;
-                sub = '฿0';
+                sub = emp.type === 'salaried' ? offDayNote(emp, rec) : '฿0';
             }
             return `
                 <div id="profile-card-${emp.id}"
@@ -1963,7 +2030,7 @@
             document.getElementById('attModalTotal').textContent = baht(pay.total);
         }
         function selectAttModalStatus(status, autoAdjustWage = true) {
-            state.editingAttStatus = status || 'present';
+            state.editingAttStatus = status === 'leave' ? 'absent' : status || 'present';
             const working = state.editingAttStatus === 'present' || state.editingAttStatus === 'half';
             ATT_OPTIONS.forEach(o => {
                 const btn = document.getElementById(`statusBtn-${o.id}`);
@@ -1980,7 +2047,8 @@
         }
         function saveAttDetailModal() {
             const empId = state.editingAttEmpId;
-            if (!empId) return;
+            const emp = state.employees.find(e => e.id === empId);
+            if (!emp) return;
             const wage = Math.max(0, Number(document.getElementById('attModalWageInput').value || 0));
             const otAmount = Math.max(0, Number(document.getElementById('attModalOtInput').value || 0));
             const note = (document.getElementById('attModalNoteInput').value || '').trim();
@@ -1997,6 +2065,7 @@
                 ot_amount: working ? otAmount : 0,
                 note,
                 paid_direct: working && paidDirect,
+                salary_base: emp.type === 'salaried' ? Number((idx !== -1 && state.attendance[idx].salary_base) || emp.base_wage || 0) : 0,
                 updated_at: new Date().toISOString()
             };
             if (idx === -1) state.attendance.push(record);
@@ -2052,7 +2121,8 @@
                     wage,
                     ot_amount: 0,
                     note: '',
-                    paid_direct: false
+                    paid_direct: false,
+                    salary_base: emp.type === 'salaried' ? Number(emp.base_wage || 0) : 0
                 });
             } else {
                 // วันที่หยุดต้องไม่มีค่า OT หรือยอดจ่ายสดค้างอยู่
@@ -2064,27 +2134,23 @@
             renderAll();
         }
         function markAllPresent() {
-            getActiveEmployees().forEach(emp => {
-                const wage = emp.type === 'daily' ? emp.base_wage : 0;
-                const idx = state.attendance.findIndex(a => a.emp_id === emp.id && a.work_date === state.currentDate);
-                if (idx === -1) {
-                    state.attendance.push({
-                        id: 'att_' + Date.now() + '_' + emp.id,
-                        emp_id: emp.id,
-                        work_date: state.currentDate,
-                        status: 'present',
-                        wage,
-                        ot_amount: 0,
-                        note: '',
-                        paid_direct: false
-                    });
-                } else {
-                    state.attendance[idx] = { ...state.attendance[idx], status: 'present', wage };
-                }
-            });
+            const all = getActiveEmployees(), todo = all.filter(emp => !getAttendanceRecord(emp.id));
+            if (!todo.length) { showToast('เช็กชื่อครบทุกคนแล้ว ไม่มีอะไรเปลี่ยน', 'info'); return; }
+            todo.forEach(emp => state.attendance.push({
+                id: 'att_' + Date.now() + '_' + emp.id,
+                emp_id: emp.id,
+                work_date: state.currentDate,
+                status: 'present',
+                wage: emp.type === 'daily' ? Number(emp.base_wage || 0) : 0,
+                ot_amount: 0,
+                note: '',
+                paid_direct: false,
+                salary_base: emp.type === 'salaried' ? Number(emp.base_wage || 0) : 0
+            }));
             saveToLocalCache();
             renderAll();
-            showToast('เช็กมาครบทุกคนแล้ว กดบันทึกเพื่อส่งขึ้นชีต', 'info');
+            const kept = all.length - todo.length;
+            showToast(`เช็กมา ${todo.length} คน${kept ? ` คนที่เช็กไว้แล้ว ${kept} คนคงเดิม` : ''} กดบันทึกเพื่อส่งขึ้นชีต`, 'info');
         }
         function saveAndShowAttendanceSummary() {
             const titleEl = document.getElementById('attSummaryTitle');
@@ -2115,7 +2181,7 @@
         function syncSelectAllButtonLabel() {
             const btn = document.getElementById('selectAllUnpaidBtn');
             if (!btn) return;
-            const unpaidIds = getActiveEmployees()
+            const unpaidIds = getPayableEmployees()
                 .filter(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0)
                 .map(e => e.id);
             const allSelected = unpaidIds.length > 0 && unpaidIds.every(id => state.selectedUnpaidEmpIds.has(id));
@@ -2125,7 +2191,7 @@
         function updateBulkPayButtonState() {
             let sum = 0;
             state.selectedUnpaidEmpIds.forEach(id => {
-                const emp = state.employees.find(e => e.id === id && e.active !== false);
+                const emp = state.employees.find(e => e.id === id);
                 if (emp) sum += getEmployeeUnpaidSummary(id).netUnpaid;
             });
             const btn = document.getElementById('bulkPayBtn');
@@ -2150,7 +2216,7 @@
             set('finAdvancesCount', `สะสม ${state.advances.length} รายการ`);
 
             // ยอดคงค้างรายคน เรียงจากมากไปน้อย
-            const unpaid = getActiveEmployees()
+            const unpaid = getPayableEmployees()
                 .map(emp => ({ emp, net: getEmployeeUnpaidSummary(emp.id).netUnpaid }))
                 .filter(x => x.net > 0)
                 .sort((a, b) => b.net - a.net);
@@ -2158,16 +2224,17 @@
             set('finUnpaidPeopleCount', unpaid.length ? `ค้างจ่าย ${unpaid.length} คน` : 'จ่ายครบทุกคนแล้ว');
             document.getElementById('financeUnpaidList').innerHTML = unpaid.map(({ emp, net }) => {
                 const pays = state.payments.filter(p => p.emp_id === emp.id).sort((a, b) => (b.pay_date || '').localeCompare(a.pay_date || ''));
+                const empPays = getEmpPays(emp);
                 const direct = state.attendance
                     .filter(a => a.emp_id === emp.id && a.paid_direct && String(a.work_date || '').startsWith(curM))
-                    .reduce((s, a) => s + getRowPay(emp, a).total, 0);
+                    .reduce((s, a) => s + (empPays.get(a.id) || NO_PAY).total, 0);
                 const monthPaid = sumOf(pays.filter(p => String(p.pay_date || '').startsWith(curM))) + direct;
                 const last = pays[0] ? `ล่าสุด ${baht(pays[0].amount)} (${formatDateDMY(pays[0].pay_date, true)})` : 'ยังไม่เคยจ่าย';
                 return `
                     <div class="fin-item due">
                         <label><input type="checkbox" ${state.selectedUnpaidEmpIds.has(emp.id) ? 'checked' : ''} onchange="toggleUnpaid('${emp.id}')">
                             ${avatarHTML(emp)}
-                            <div class="g"><div class="n">${esc(emp.name)}<i>${emp.type === 'daily' ? 'รายวัน' : 'เงินเดือน'}</i></div><div class="s">เดือนนี้จ่ายแล้ว ${baht(monthPaid)} · ${last}</div></div>
+                            <div class="g"><div class="n">${esc(emp.name)}<i>${emp.type === 'daily' ? 'รายวัน' : 'เงินเดือน'}${emp.active === false ? ' · นำออกแล้ว' : ''}</i></div><div class="s">เดือนนี้จ่ายแล้ว ${baht(monthPaid)} · ${last}</div></div>
                         </label>
                         <span class="v" style="color:var(--t-rose)">${baht(net)}</span>
                         <button type="button" class="fin-b pay" onclick="openPaymentModal('${emp.id}', ${net})">จ่ายยอดนี้</button>
@@ -2204,7 +2271,7 @@
             updateBulkPayButtonState();
         }
         function toggleSelectAllUnpaid() {
-            const unpaidIds = getActiveEmployees()
+            const unpaidIds = getPayableEmployees()
                 .filter(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0)
                 .map(e => e.id);
             const allSelected = unpaidIds.length > 0 && unpaidIds.every(id => state.selectedUnpaidEmpIds.has(id));
@@ -2233,7 +2300,7 @@
         }
 
         function addPaymentRecipientRow(empId = '', amount = '') {
-            const emps = getActiveEmployees();
+            const emps = getPayableEmployees();
             const used = new Set(Array.from(document.querySelectorAll('.pay-recipient-row select')).map(s => s.value));
             const free = emps.filter(e => !used.has(e.id));
             const chosen = empId || (free.find(e => getEmployeeUnpaidSummary(e.id).netUnpaid > 0) || free[0] || emps[0])?.id || '';
@@ -2416,7 +2483,7 @@
         const dashFilter = { period: 'month', group: 'all' };
         const DASH_PERIODS = [['month', 'เดือน'], ['quarter', 'ไตรมาส'], ['year', 'ปี'], ['all', 'ทั้งหมด']];
         const DASH_GROUPS = [['all', 'ทุกคน'], ['daily', 'รายวัน'], ['salaried', 'เงินเดือน']];
-        const STATUS_META = [['present', 'มาทำงาน', 'green'], ['half', 'ครึ่งวัน', 'amber'], ['leave', 'ลางาน', 'violet'], ['absent', 'หยุด', 'rose']];
+        const STATUS_META = [['present', 'มาทำงาน', 'green'], ['half', 'ครึ่งวัน', 'amber'], ['absent', 'หยุด/ลา', 'rose']];
         const cvar = c => `var(--c-${c})`;
         const shortName = (s, n = 8) => { const g = [...new Intl.Segmenter('th', { granularity: 'grapheme' }).segment(s)].map(x => x.segment); return g.length > n ? g.slice(0, n - 1).join('') + '…' : s; };
         const compact = n => n >= 1e6 ? `${+(n / 1e6).toFixed(1)}M` : n >= 1e4 ? `${+(n / 1e3).toFixed(0)}K` : Number(n).toLocaleString();
@@ -2438,8 +2505,10 @@
         }
         function dashCollect(range, emps) {
             const byId = new Map(emps.map(e => [e.id, e]));
+            const cache = new Map();
+            const payOf = emp => { if (!cache.has(emp.id)) cache.set(emp.id, getEmpPays(emp)); return cache.get(emp.id); };
             const inRange = d => d && d >= range[0] && d <= range[1];
-            const att = state.attendance.filter(a => byId.has(a.emp_id) && inRange(a.work_date)).map(a => ({ ...a, emp: byId.get(a.emp_id), pay: getRowPay(byId.get(a.emp_id), a) }));
+            const att = state.attendance.filter(a => byId.has(a.emp_id) && inRange(a.work_date)).map(a => ({ ...a, status: isOffDay(a) ? 'absent' : a.status, emp: byId.get(a.emp_id), pay: payOf(byId.get(a.emp_id)).get(a.id) || NO_PAY }));
             const pays = state.payments.filter(p => byId.has(p.emp_id) && inRange(p.pay_date)).map(p => ({ emp: byId.get(p.emp_id), date: p.pay_date, amount: Number(p.amount || 0) }));
             att.forEach(a => { if (a.paid_direct && a.pay.total) pays.push({ emp: a.emp, date: a.work_date, amount: a.pay.total }); });
             const advs = state.advances.filter(a => byId.has(a.emp_id) && inRange(a.adv_date)).map(a => ({ date: a.adv_date, amount: Number(a.amount || 0) }));
@@ -2529,18 +2598,18 @@
             const versus = f => prev && prev.att.length + prev.pays.length ? `${prevName} ${f(prev)}` : '';
             const pct = v => v === null ? '–' : `${v.toFixed(1)}%`;
 
-            const today = active.map(e => getAttendanceRecord(e.id)?.status || 'none');
+            const today = active.map(e => { const a = getAttendanceRecord(e.id); return !a ? 'none' : isOffDay(a) ? 'absent' : a.status; });
             const n = s => today.filter(x => x === s).length;
-            const unpaid = active.map(emp => ({ emp, name: emp.name, value: getEmployeeUnpaidSummary(emp.id).netUnpaid })).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
-            const unpaidOld = everyone.filter(e => e.active === false).reduce((s, e) => s + getEmployeeUnpaidSummary(e.id).netUnpaid, 0);
+            const unpaid = getPayableEmployees().filter(inGroup).map(emp => ({ emp, name: emp.name, value: getEmployeeUnpaidSummary(emp.id).netUnpaid })).filter(x => x.value > 0).sort((a, b) => b.value - a.value);
+            const gone = unpaid.filter(x => x.emp.active === false).length;
             const sum = list => list.reduce((s, x) => s + x.value, 0);
 
             const kpis = [
                 ['user-check', '#0fa573', 'อัตรามาทำงาน', pct(now.rate), [`${now.count('present') + now.count('half')} จาก ${now.att.length} ครั้งที่เช็ก`, versus(p => pct(p.rate))]],
-                ['users', '#2563eb', 'มาวันที่เลือก', `${n('present') + n('half')}/${active.length}`, [`หยุด/ลา ${n('absent') + n('leave')}`, `ยังไม่เช็ก ${n('none')}`]],
+                ['users', '#2563eb', 'มาวันที่เลือก', `${n('present') + n('half')}/${active.length}`, [`หยุด/ลา ${n('absent')}`, `ยังไม่เช็ก ${n('none')}`]],
                 ['coins', '#d38a00', 'ค่าแรงช่วงนี้', baht(now.wage), [`รวม OT ${baht(now.ot)}`, versus(p => baht(p.wage))]],
                 ['banknote', '#0b8a61', 'จ่ายแล้วช่วงนี้', baht(now.paid), [`${now.pays.length} รายการ`, versus(p => baht(p.paid))]],
-                ['alert-circle', '#d9365f', 'คงค้างสะสม', baht(sum(unpaid)), [`${unpaid.length} คน`, unpaidOld ? `ไม่รวมคนที่นำออก ${baht(unpaidOld)}` : '']],
+                ['alert-circle', '#d9365f', 'คงค้างสะสม', baht(sum(unpaid)), [`${unpaid.length} คน`, gone ? `รวมคนที่นำออกแล้ว ${gone} คน` : '']],
                 ['hand-coins', '#ea7317', 'เบิกล่วงหน้า', baht(now.adv), [`${now.advs.length} รายการในช่วงนี้`]]
             ];
             document.getElementById('dashKpis').innerHTML = kpis.map(([icon, bg, name, value, subs]) => `
@@ -2574,7 +2643,7 @@
 
             const group = (list, val) => { const m = new Map(); list.forEach(x => m.set(x.emp, (m.get(x.emp) || 0) + val(x))); return [...m].map(([emp, value]) => ({ name: emp.name, value })).filter(x => x.value > 0).sort((a, b) => b.value - a.value); };
             const wages = group(now.att, a => a.pay.total), paid = group(now.pays, p => p.amount);
-            const off = group(now.att, a => a.status === 'absent' || a.status === 'leave' ? 1 : 0);
+            const off = group(now.att, a => isOffDay(a) ? 1 : 0);
             drawBars('dcUnpaid', unpaid.slice(0, 6), { color: 'rose', unit: ' บาท', empty: 'ไม่มียอดคงค้าง' });
             drawBars('dcWage', wages.slice(0, 6), { color: 'blue', unit: ' บาท', empty: 'ยังไม่มีค่าแรงในช่วงนี้' });
             drawBars('dcOff', off.slice(0, 9), { color: 'blue', height: 230, unit: ' วัน', empty: 'ไม่มีวันหยุดหรือวันลา' });
@@ -2673,31 +2742,16 @@
                 : `ช่วงวันที่ ${formatDateDMY(startD)} ถึง ${formatDateDMY(endD)}`;
 
             const toSafeNum = (val) => { const n = Number(val); return Number.isFinite(n) ? n : 0; };
-            const calcAttendanceRowWage = (emp, att) => {
-                const savedWage = toSafeNum(att.wage);
-                const ot = toSafeNum(att.ot_amount);
-                if (savedWage > 0) return savedWage + ot;
-                if (att.status === 'present') {
-                    const baseDay = emp.type === 'daily' ? toSafeNum(emp.base_wage) : Math.round(toSafeNum(emp.base_wage) / 30);
-                    return baseDay + ot;
-                }
-                if (att.status === 'half') {
-                    const baseDay = emp.type === 'daily' ? toSafeNum(emp.base_wage) : Math.round(toSafeNum(emp.base_wage) / 30);
-                    return Math.round(baseDay / 2) + ot;
-                }
-                return ot;
-            };
-
-            document.getElementById('monthlyReportTbody').innerHTML = active.map(emp => {
+            document.getElementById('monthlyReportTbody').innerHTML = getPayableEmployees().map(emp => {
+                const pays = getEmpPays(emp), rowTotal = a => (pays.get(a.id) || NO_PAY).total;
                 const atts = state.attendance.filter(a => a.emp_id === emp.id && (isMonth ? (a.work_date || '').startsWith(ym) : (a.work_date >= startD && a.work_date <= endD)));
                 const full = atts.filter(a => a.status === 'present').length;
                 const half = atts.filter(a => a.status === 'half').length;
                 const off = atts.filter(a => a.status === 'leave' || a.status === 'absent').length;
-                const earned = atts.reduce((s, a) => s + calcAttendanceRowWage(emp, a), 0);
-                const paidDirect = atts.filter(a => a.paid_direct).reduce((s, a) => s + calcAttendanceRowWage(emp, a), 0);
+                const earned = atts.reduce((s, a) => s + rowTotal(a), 0);
+                const paidDirect = atts.filter(a => a.paid_direct).reduce((s, a) => s + rowTotal(a), 0);
                 const paid = state.payments.filter(p => p.emp_id === emp.id && (isMonth ? (p.pay_date || '').startsWith(ym) : (p.pay_date >= startD && p.pay_date <= endD))).reduce((s, p) => s + toSafeNum(p.amount), 0) + paidDirect;
-                const adv = state.advances.filter(ad => ad.emp_id === emp.id && (isMonth ? (ad.adv_date || '').startsWith(ym) : (ad.adv_date >= startD && ad.adv_date <= endD))).reduce((s, ad) => s + toSafeNum(ad.amount), 0);
-                const netUnpaid = Math.max(0, earned - paid - adv + toSafeNum(emp.manual_unpaid_adjustment));
+                const netUnpaid = getEmployeeUnpaidSummary(emp.id).netUnpaid;
                 const typeBadge = emp.type === 'daily'
                     ? `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/15 text-amber-300 border border-amber-500/30">รายวัน</span>`
                     : `<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/15 text-blue-300 border border-blue-500/30">เงินเดือน</span>`;
@@ -2755,9 +2809,10 @@
             const atts = state.attendance
                 .filter(a => a.emp_id === empId && (isMonth ? (a.work_date || '').startsWith(ym) : (a.work_date >= startD && a.work_date <= endD)))
                 .sort((a, b) => (b.work_date || '').localeCompare(a.work_date || ''));
+            const attPays = getEmpPays(emp);
             document.getElementById('detailEmpAttList').innerHTML = atts.map(a => {
-                const [, label, color] = STATUS_META.find(m => m[0] === a.status) || ['', '-', 'slate'];
-                const pay = getRowPay(emp, a);
+                const [, label, color] = STATUS_META.find(m => m[0] === (isOffDay(a) ? 'absent' : a.status)) || ['', '-', 'slate'];
+                const pay = attPays.get(a.id) || NO_PAY;
                 return `<div class="pp-line"><div class="g"><b>${formatDateDMY(a.work_date, true)}</b>${a.note ? `<small>${esc(a.note)}</small>` : ''}</div><span class="pp-tag" style="color:var(--t-${color})">${label}</span><b style="min-width:62px;text-align:right">${baht(pay.total)}</b></div>`;
             }).join('') || '<p class="pp-hint">ไม่มีประวัติเช็กชื่อในช่วงนี้</p>';
 
@@ -2853,6 +2908,8 @@
             if (editId) {
                 const idx = state.employees.findIndex(emp => emp.id === editId);
                 if (idx !== -1) {
+                    const old = state.employees[idx];
+                    if (Number(old.base_wage || 0) !== base_wage || old.type !== type) applyWageChange(old, { type, base_wage }, payload.wageScope || 'now');
                     state.employees[idx] = { ...state.employees[idx], name, type, base_wage, phone, note, avatar };
                 }
             } else {
@@ -2929,6 +2986,7 @@
                 previewEl.innerHTML = `<i data-lucide="camera" class="w-5 h-5 text-sky-400"></i>`;
                 removeBtn.classList.add('hidden');
             }
+            document.getElementById('empWageScope').value = 'now';
             syncEmpTypeUI();
             updateEmployeeNameSimilarityHint();
             openModal('employeeModal');
@@ -2939,6 +2997,16 @@
             const type = document.getElementById('empTypeInput').value;
             document.querySelectorAll('[data-seg="empTypeInput"] .pp-opt').forEach(b => b.classList.toggle('on', b.dataset.val === type));
             document.getElementById('empWageLabel').textContent = type === 'daily' ? 'ค่าแรงต่อวัน' : 'เงินเดือนต่อเดือน';
+            syncWageScopeUI();
+        }
+        function syncWageScopeUI() {
+            const emp = state.employees.find(e => e.id === document.getElementById('empEditId').value);
+            const changed = emp && (Number(document.getElementById('empWageInput').value || 0) !== Number(emp.base_wage || 0) || document.getElementById('empTypeInput').value !== emp.type)
+                && state.attendance.some(a => a.emp_id === emp.id);
+            document.getElementById('wageScopeBox').classList.toggle('hidden', !changed);
+            const scope = document.getElementById('empWageScope').value;
+            document.querySelectorAll('[data-seg="empWageScope"] .pp-opt').forEach(b => b.classList.toggle('on', b.dataset.val === scope));
+            document.getElementById('wageScopeNote').textContent = { now: 'ยอดของวันก่อนหน้านี้ไม่เปลี่ยน', month: 'เดือนก่อนๆ ไม่เปลี่ยน', all: 'ยอดเก่าทั้งหมดจะคิดใหม่ ใช้เมื่อเคยใส่ค่าแรงผิด' }[scope];
         }
 
         function handleEmpAvatarUpload(ev) {
@@ -2971,7 +3039,8 @@
                 base_wage: Number(document.getElementById('empWageInput').value || 0),
                 phone: document.getElementById('empPhoneInput').value.trim(),
                 note: document.getElementById('empNoteInput').value.trim(),
-                avatar: state.currentEmpAvatarBase64
+                avatar: state.currentEmpAvatarBase64,
+                wageScope: document.getElementById('empWageScope').value
             };
             const { exact, similar } = findDuplicateOrSimilarEmployees(name, editId);
             if (exact.length > 0) {
@@ -3088,16 +3157,31 @@
             r.readAsDataURL(file);
         }
         function copyDailySummaryText() {
-            const txt = `สรุปเช็กชื่อ ${formatDateDMY(state.currentDate)}\n` + getActiveEmployees().map(e => `${e.name}: ${({ present: 'มาทำงาน', half: 'ครึ่งวัน/พิเศษ', leave: 'ลางาน', absent: 'หยุด' })[getAttendanceRecord(e.id)?.status] || 'ยังไม่เช็กชื่อ'}`).join('\n');
+            const txt = `สรุปเช็กชื่อ ${formatDateDMY(state.currentDate)}\n` + getActiveEmployees().map(e => `${e.name}: ${({ present: 'มาทำงาน', half: 'ครึ่งวัน/พิเศษ', leave: 'หยุด', absent: 'หยุด' })[getAttendanceRecord(e.id)?.status] || 'ยังไม่เช็กชื่อ'}`).join('\n');
             const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
             showToast('คัดลอกสรุปส่ง LINE แล้ว', 'success');
         }
         function exportMonthlyCSV() {
             const rows = [['ชื่อ', 'ประเภท', 'คงค้างสุทธิ']];
-            getActiveEmployees().forEach(e => rows.push([e.name, e.type === 'daily' ? 'รายวัน' : 'เงินเดือน', getEmployeeUnpaidSummary(e.id).netUnpaid]));
+            getPayableEmployees().forEach(e => rows.push([e.name, e.type === 'daily' ? 'รายวัน' : 'เงินเดือน', getEmployeeUnpaidSummary(e.id).netUnpaid]));
             const blob = new Blob(['\uFEFF' + rows.map(r => r.join(',')).join('\n')], { type: 'text/csv;charset=utf-8;' });
             const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `report_${formatDateDMY(state.currentDate).replace(/\//g, '-')}.csv`; a.click();
         }
+        // ถ้าเปิดหน้า "วันนี้" ค้างข้ามคืน ให้เลื่อนไปวันใหม่เอง (รอให้ปิด popup ก่อน และไม่ยุ่งถ้ากำลังดูวันอื่น)
+        let knownToday = getLocalTodayISO();
+        function followToday() {
+            const today = getLocalTodayISO();
+            if (today === knownToday || modalStack.length || (drag && drag.active)) return;
+            const wasOnToday = state.currentDate === knownToday;
+            knownToday = today;
+            if (!wasOnToday) return;
+            setDate(today);
+            showToast(`ขึ้นวันใหม่แล้ว: ${formatDateDMY(today, true)}`, 'info');
+        }
+        setInterval(followToday, 15000);
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) followToday(); });
+        window.addEventListener('focus', followToday);
+
         window.addEventListener('scroll', () => {
             document.getElementById('scrollTopBtn').classList.toggle('hidden-btn', window.scrollY < 200);
         });
