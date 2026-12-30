@@ -981,12 +981,7 @@
                 popup({
                     id: 'connDiagModal', titleId: 'connDiagTitle', sub: 'ผลตรวจการเชื่อมต่อ Google Sheets', icon: 'plug-zap', z: 78, dismiss: true,
                     body: '<p id="connDiagText" class="pp-text"></p>',
-                    foot: '<button type="button" class="pp-btn" onclick="openApiKeyFromDiag()">ใส่รหัส</button><button type="button" class="pp-btn main" onclick="diagnoseConnection()">ตรวจใหม่</button>'
-                }),
-                popup({
-                    id: 'apiKeyModal', title: 'ใส่รหัสเชื่อมต่อ', subId: 'apiKeyMsg', icon: 'key-round', z: 80, submit: 'event.preventDefault(); saveApiKey()',
-                    body: ppField('apiKeyInput', 'รหัส (APP_KEY)', '<input type="password" id="apiKeyInput" required data-focus autocomplete="off">'),
-                    foot: ppCancel('apiKeyModal', 'ปิด') + '<button type="submit" class="pp-btn main">เชื่อมต่อ</button>'
+                    foot: ppCancel('connDiagModal', 'ปิด') + '<button type="button" class="pp-btn main" onclick="diagnoseConnection()">ตรวจใหม่</button>'
                 }),
                 popup({
                     id: 'attSummaryModal', titleId: 'attSummaryTitle', title: 'สรุปการมาทำงาน', subId: 'attSummarySub', icon: 'clipboard-check', tone: 'green', size: 'pp-lg', dismiss: true,
@@ -1012,7 +1007,7 @@
             lucide.createIcons();
             // มือถือ: เปิดแป้นพิมพ์ให้เองเฉพาะหน้าต่างที่มีช่องเดียว จะได้ไม่บังข้อมูล
             const target = modal.querySelector('[data-focus]');
-            const auto = target && (!isTouch() || ['pinModal', 'apiKeyModal', 'pinSettingsModal'].includes(id));
+            const auto = target && (!isTouch() || ['pinModal', 'pinSettingsModal'].includes(id));
             if (id === 'pinModal') target.setAttribute('inputmode', isTouch() ? 'none' : 'numeric');
             setTimeout(() => {
                 if (!modal.classList.contains('is-open')) return;
@@ -1393,24 +1388,20 @@
             dot.className = 'w-1.5 h-1.5 rounded-full ' + (mode === 'syncing' ? 'bg-sky-400 animate-ping' : mode === 'pending' ? 'bg-amber-400' : mode === 'error' ? 'bg-rose-400' : 'bg-emerald-400');
         }
 
-        // ========== รหัสเชื่อมต่อ (คู่กับ Secure.gs) ==========
-        let backendSecured = false;   // รู้ได้จากการถาม GET ครั้งแรกของแต่ละรอบเปิดหน้า
-        let retryAfterKey = 'pull';
-        function getApiKey() { try { return localStorage.getItem('emp_api_key') || ''; } catch (e) { return ''; } }
-
+        // ========== เชื่อมต่อ Google Apps Script (ไม่ใช้รหัส) ==========
+        // savedKey ใช้เฉพาะช่วงเปลี่ยนผ่าน: เครื่องที่เคยใส่รหัสไว้ยังใช้กับสคริปต์รุ่นเก่าได้จนกว่าจะอัปเดตสคริปต์
+        let backendReady = false;
+        let savedKey = '';
+        try { savedKey = localStorage.getItem('emp_api_key') || ''; } catch (e) {}
+        const UPDATE_SCRIPT_HELP = 'Apps Script ยังเป็นรุ่นเก่าที่ต้องใช้รหัส ให้วางโค้ดจาก Code_gs.txt รุ่นใหม่ทับทั้งหมด กดบันทึก แล้วไปที่ การทำให้ใช้งานได้ > จัดการการทำให้ใช้งานได้ > รูปดินสอ > เวอร์ชันใหม่ > ทำให้ใช้งานได้';
 
         async function postToBackend(payload) {
             const res = await fetch(gasWebAppUrl, {
                 method: 'POST',
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-                body: JSON.stringify(backendSecured ? { ...payload, key: getApiKey() } : payload)
+                body: JSON.stringify(savedKey ? { ...payload, key: savedKey } : payload)
             });
-            const result = await res.json();
-            if (result.status === 'auth_required' && !backendSecured && getApiKey()) {
-                backendSecured = true;
-                return postToBackend(payload);
-            }
-            return result;
+            return res.json();
         }
 
         // ตรวจทีละขั้นแล้วบอกสาเหตุที่เชื่อมต่อไม่ได้
@@ -1430,13 +1421,11 @@
                 if (!navigator.onLine) return show('ไม่มีอินเทอร์เน็ต', 'ต่ออินเทอร์เน็ตแล้วลองใหม่');
                 return show('เปิด URL ไม่ได้ (ขั้นที่ 1)', 'ตรวจว่า URL ถูกต้องและลงท้ายด้วย /exec และตั้งผู้มีสิทธิ์เข้าถึงเป็น "ทุกคน" ถ้าถูกแล้ว ลองเปิดในหน้าต่างไม่ระบุตัวตน');
             }
-            if (first.status === 'ok') return show('เชื่อมต่อได้', 'URL นี้ใช้งานได้โดยไม่ต้องใช้รหัส');
-            if (first.status !== 'auth_required') return show('Google ตอบกลับผิดพลาด', first.message || 'ไม่ทราบสาเหตุ');
-            backendSecured = true;
-            if (!getApiKey()) return show('ยังไม่ได้ใส่รหัส', 'กด "ใส่รหัส" แล้วใส่รหัสเดียวกับ APP_KEY ใน Apps Script');
+            if (first.status === 'auth_required' && !savedKey) return show('ต้องอัปเดต Apps Script', UPDATE_SCRIPT_HELP);
+            if (!['ok', 'ready', 'auth_required'].includes(first.status)) return show('Google ตอบกลับผิดพลาด', first.message || 'ไม่ทราบสาเหตุ');
             let second;
             try {
-                second = await postToBackend({ action: 'getAll' });
+                second = first.status === 'ok' ? first : await postToBackend({ action: 'getAll' });
             } catch (e) {
                 return show('สคริปต์ทำงานไม่สำเร็จ (ขั้นที่ 2)', 'ใน Apps Script ให้เลือกฟังก์ชัน setup กดเรียกใช้และกดอนุญาต จากนั้น' + redeploy);
             }
@@ -1444,53 +1433,29 @@
                 const n = (second.employees || []).length;
                 return show('เชื่อมต่อได้แล้ว', n ? `พบพนักงาน ${n} คน เช็กชื่อ ${(second.attendance || []).length} รายการ กดซิงก์ได้เลย` : 'แต่ชีตยังว่างอยู่ ให้รันฟังก์ชัน setup ใน Apps Script เพื่อย้ายข้อมูลเก่าก่อนกดซิงก์');
             }
-            if (second.status === 'key_not_set') return show('ยังไม่ได้ตั้งรหัสใน Apps Script', 'ใส่รหัสอย่างน้อย 8 ตัวที่ APP_KEY แล้วบันทึก จากนั้น' + redeploy);
-            if (second.status === 'auth_required') return show('รหัสไม่ตรงกัน', 'กด "ใส่รหัส" แล้วใส่ใหม่ให้ตรงกับ APP_KEY ทุกตัว ถ้าเพิ่งแก้ APP_KEY ให้' + redeploy);
+            if (second.status === 'auth_required' || second.status === 'key_not_set') return show('ต้องอัปเดต Apps Script', UPDATE_SCRIPT_HELP);
             return show('Google แจ้งข้อผิดพลาด', second.message || 'ไม่ทราบสาเหตุ');
         }
 
-        function openApiKeyFromDiag() {
-            closeModal('connDiagModal');
-            retryAfterKey = 'pull';
-            document.getElementById('apiKeyMsg').textContent = 'ใช้รหัสเดียวกับ APP_KEY ใน Apps Script';
-            document.getElementById('apiKeyInput').value = '';
-            openModal('apiKeyModal');
-        }
-
-        // ใช้ POST อ่านข้อมูลเฉพาะเมื่อยืนยันแล้วว่าปลายทางเป็น Secure.gs
+        // ถามด้วย GET ก่อนครั้งแรก ให้แน่ใจว่าปลายทางเป็นสคริปต์ของเราก่อนส่ง POST
         async function fetchAllFromBackend() {
-            if (!backendSecured) {
-                const data = await (await fetch(gasWebAppUrl, { method: 'GET' })).json();
-                if (data.status !== 'auth_required') return data;
-                backendSecured = true;
+            if (!backendReady) {
+                const hello = await (await fetch(gasWebAppUrl, { method: 'GET' })).json();
+                if (hello.status === 'ready') {
+                    savedKey = '';
+                    try { localStorage.removeItem('emp_api_key'); } catch (e) {}
+                } else if (hello.status !== 'auth_required' || !savedKey) return hello;
+                backendReady = true;
             }
-            if (!getApiKey()) return { status: 'auth_required' };
             return postToBackend({ action: 'getAll' });
         }
 
-        function handleBackendRefusal(result, retry) {
-            if (result.status === 'auth_required') {
-                backendSecured = true;
-                retryAfterKey = retry;
-                setRealtimeStatus('error', 'ต้องใส่รหัส');
-                setDbStatus('error', 'ต้องใส่รหัสเชื่อมต่อ');
-                document.getElementById('apiKeyMsg').textContent = getApiKey() ? 'รหัสไม่ถูกต้อง กรุณาใส่ใหม่' : 'ใช้รหัสเดียวกับ APP_KEY ใน Apps Script ใส่ครั้งเดียวต่อเครื่อง';
-                document.getElementById('apiKeyInput').value = '';
-                openModal('apiKeyModal');
-            } else {
-                setRealtimeStatus('error', 'ยังไม่ได้บันทึกลงชีต');
-                setDbStatus('error', 'เชื่อมต่อไม่สำเร็จ');
-                diagnoseConnection();
-            }
-        }
-
-        function saveApiKey() {
-            const key = document.getElementById('apiKeyInput').value.trim();
-            if (!key) return;
-            try { localStorage.setItem('emp_api_key', key); } catch (e) {}
-            closeModal('apiKeyModal');
-            if (retryAfterKey === 'push') pushAllStateToGoogleSheets(false);
-            else syncFromGoogleSheets(true);
+        function handleBackendRefusal(result) {
+            backendReady = false;
+            const old = result.status === 'auth_required' || result.status === 'key_not_set';
+            setRealtimeStatus('error', old ? 'ต้องอัปเดต Apps Script' : 'ยังไม่ได้บันทึกลงชีต');
+            setDbStatus('error', old ? 'ต้องอัปเดต Apps Script' : 'เชื่อมต่อไม่สำเร็จ');
+            diagnoseConnection();
         }
 
         // ========== รายการรอบันทึก ==========
@@ -1632,7 +1597,7 @@
                 if (icon) icon.classList.add('animate-spin');
                 try {
                     const data = await fetchAllFromBackend();
-                    if (data.status !== 'ok') { handleBackendRefusal(data, 'pull'); return; }
+                    if (data.status !== 'ok') { handleBackendRefusal(data); return; }
                     absorbRemote(data);
                     lastSyncText = `ซิงก์ล่าสุด ${timeNow()}`;
                     renderAll();
@@ -1663,14 +1628,14 @@
                     let sent, result;
                     for (let round = 0; round < 6; round++) {
                         const latest = await fetchAllFromBackend();
-                        if (latest.status !== 'ok') { handleBackendRefusal(latest, 'push'); return false; }
+                        if (latest.status !== 'ok') { handleBackendRefusal(latest); return false; }
                         absorbRemote(latest);
                         sent = clone(pickTables(state));
                         result = await postToBackend({ action: 'syncAll', base_rev: latest.rev, ...sent });
                         if (result.status !== 'conflict') break;
                         await new Promise(done => setTimeout(done, 300 + Math.random() * 900));
                     }
-                    if (result.status !== 'ok') { handleBackendRefusal(result, 'push'); return false; }
+                    if (result.status !== 'ok') { handleBackendRefusal(result); return false; }
 
                     // รูปที่ส่งไปกลายเป็นลิงก์ Drive แล้ว จึงใช้ค่าที่ชีตตอบกลับ เว้นรายการที่ผู้ใช้แก้ต่อระหว่างบันทึก
                     const saved = { ...sent };
@@ -2709,7 +2674,7 @@
             showToast(pin ? 'บันทึก PIN แล้ว' : 'ปิดการใช้ PIN แล้ว', 'success');
         }
         function openGasModal() { document.getElementById('gasUrlInput').value = gasWebAppUrl; openModal('gasModal'); }
-        function saveGasCredentials() { gasWebAppUrl = document.getElementById('gasUrlInput').value.trim(); localStorage.setItem('emp_gas_webapp_url', gasWebAppUrl); backendSecured = false; closeModal('gasModal'); syncFromGoogleSheets(true); }
+        function saveGasCredentials() { gasWebAppUrl = document.getElementById('gasUrlInput').value.trim(); localStorage.setItem('emp_gas_webapp_url', gasWebAppUrl); backendReady = false; closeModal('gasModal'); syncFromGoogleSheets(true); }
 
         function onReportFilterModeChange() {
             const isMonth = document.getElementById('reportFilterMode').value === 'month';
