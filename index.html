@@ -4,7 +4,7 @@
     <script>try { document.documentElement.dataset.theme = localStorage.getItem('emp_theme') === 'light' ? 'light' : 'dark'; } catch (e) { document.documentElement.dataset.theme = 'dark'; }</script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>ระบบเช็กชื่อ & จ่ายเงินพนักงาน v2.0 (Executive Dark)</title>
+    <title>ระบบเช็กชื่อ & จ่ายเงินพนักงาน v3.2 (Executive Dark)</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Prompt -->
@@ -465,6 +465,16 @@
         .dash-donut .dash-leg b { margin-left: auto; padding-left: 10px; font-weight: 600; color: var(--ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
         .dash-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 20px; } .dash-big p { font-size: 14px; font-weight: 500; } .dash-big b { font-size: clamp(22px, 2.4vw, 30px); font-weight: 700; line-height: 1.2; }
         .dash-none { min-height: 130px; display: grid; place-items: center; text-align: center; font-size: 14px; color: var(--mut); }
+        .dash-donut .dash-leg em { font-style: normal; min-width: 40px; text-align: right; color: var(--mut); font-variant-numeric: tabular-nums; }
+        @media (min-width: 601px) { .dash-p.multi:not(.low) { grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 24px 22px; } .dash-p.multi:not(.low) .dash-donut { gap: 10px; } .dash-p.multi:not(.low) .dash-donut svg { width: 94px; height: 94px; } .dash-p.multi:not(.low) .dash-leg { font-size: 12.5px; } .dash-p.multi:not(.low) .dash-leg b { padding-left: 6px; } .dash-p.multi:not(.low) .dash-leg em { min-width: 34px; } }
+        @media (min-width: 601px) and (max-width: 1120px) { .dash-main { grid-template-columns: minmax(0, 1fr); } .dash-p.multi.low { grid-template-columns: minmax(0, 1fr); } }
+        .dash [data-count] { font-variant-numeric: tabular-nums; }
+        .dash [data-arc] { transition: stroke-width .18s; } .dash [data-arc]:hover { stroke-width: 22; }
+        .dash [data-bar] { transition: filter .18s; } .dash g:hover > [data-bar] { filter: brightness(1.2); }
+        .dash-pulse { opacity: 0; transform-box: fill-box; transform-origin: center; } .dash-pulse.on { animation: dashPulse 2.2s ease-out infinite; }
+        @keyframes dashPulse { 0% { opacity: .55; transform: scale(1); } 70%, 100% { opacity: 0; transform: scale(3.4); } }
+        .dash-banner { background-size: 200% 100%, auto; animation: dashGlow 12s ease-in-out infinite alternate; }
+        @keyframes dashGlow { from { background-position: 100% 0, 0 0; } to { background-position: 0 0, 0 0; } }
         #dashTip { position: fixed; z-index: 90; pointer-events: none; padding: 9px 12px; border-radius: 11px; font-size: 13px; line-height: 1.55; white-space: pre-line; background: #071331; color: #fff; border: 1px solid #3f5f9f; opacity: 0; transition: opacity .12s; max-width: 240px; } #dashTip.on { opacity: 1; }
         @media (max-width: 980px) { .dash-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } .dash-main { grid-template-columns: minmax(0, 1fr); } }
         @media (max-width: 600px) { .dash-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .dash-p { padding: 16px 14px; } .dash-p.multi, .dash-p.multi.low { grid-template-columns: minmax(0, 1fr); } .dash-seg { width: 100%; } .dash-seg button { flex: 1; padding: 0 6px; } .dash-big { gap: 8px; } .dash-k b { font-size: 21px; } }
@@ -533,7 +543,7 @@
     <!-- Top-Right Version 2.0 Badge -->
     <div class="fixed top-2 right-2.5 z-[41] pointer-events-none">
         <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9.5px] font-bold tracking-wide bg-slate-900/90 text-sky-300 border border-sky-500/40 shadow-md">
-            version 2.0
+            v3.2
         </span>
     </div>
 
@@ -1744,6 +1754,7 @@
                 document.getElementById('view-' + t).classList.toggle('hidden', t !== tabName);
             });
             positionNavPill(tabName, false);
+            if (tabName === 'dashboard') dashAnim.replay();
             renderAll();
         }
 
@@ -2486,6 +2497,86 @@
             };
         }
 
+        // ---------- ตัวเล่นภาพเคลื่อนไหวของแดชบอร์ด ----------
+        // กราฟถูกวาดด้วยค่าจริงเสมอ แล้วตัวนี้ค่อยไล่จาก 0 ไปหาค่าจริง เมื่อจบจะคืนตัวเลขเดิมทุกตัว
+        // แต่ละกราฟเริ่มเล่นเมื่อเลื่อนมาเห็น และการซิงก์เบื้องหลังจะไม่ทำให้เล่นซ้ำ
+        const dashAnim = (() => {
+            const LENGTH = 1300, STAGGER = 70;
+            const charts = new Map(); // id -> { start: null | เวลา, seen, items }
+            const still = window.matchMedia('(prefers-reduced-motion: reduce)');
+            const ease = t => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+            const pop = t => { t = Math.min(1, Math.max(0, t)); return 1 + 2.1 * Math.pow(t - 1, 3) + 1.1 * Math.pow(t - 1, 2); }; // เด้งเลยค่าเล็กน้อยแล้วกลับ
+            let running = false;
+
+            // เปลี่ยนเฉพาะตัวเลขตัวแรกในข้อความ คงหน่วย ลูกน้ำ และทศนิยมไว้
+            function numberAt(text, k) {
+                return text.replace(/[\d,]+(?:\.\d+)?/, m => {
+                    const digits = (m.split('.')[1] || '').length;
+                    return (Number(m.replace(/,/g, '')) * k).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+                });
+            }
+            function collect(box) {
+                const all = q => Array.from(box.querySelectorAll(q));
+                return {
+                    counts: all('[data-count]').map(el => ({ el, text: el.textContent, i: Number(el.dataset.i || 0) })),
+                    bars: all('[data-bar]').map(el => ({ el, base: Number(el.dataset.bar), i: Number(el.dataset.i) })),
+                    rides: all('[data-ride]').map(el => ({ el, base: Number(el.dataset.ride) - 6, y: Number(el.getAttribute('y')), i: Number(el.dataset.i) })),
+                    arcs: all('[data-arc]').map(el => ({ el, at: Number(el.dataset.arc), len: Number(el.dataset.len), full: 2 * Math.PI * Number(el.getAttribute('r')) })),
+                    lines: all('[data-line]').map(el => ({ el, total: el.getTotalLength(), head: box.querySelector(`[data-head="${el.dataset.line}"]`) })),
+                    areas: all('[data-area]'), marks: all('[data-at]').map(el => ({ el, at: Number(el.dataset.at) })), pulses: all('.dash-pulse'),
+                    cards: all('.dash-k')
+                };
+            }
+            function paint(it, ms) {
+                const part = i => (ms - i * STAGGER) / LENGTH, whole = ease(ms / LENGTH), done = ms >= LENGTH + STAGGER * 12;
+                it.counts.forEach(c => { const p = part(c.i); c.el.textContent = done || p >= 1 ? c.text : numberAt(c.text, ease(p)); });
+                it.bars.forEach(b => { if (done) b.el.removeAttribute('transform'); else b.el.setAttribute('transform', `translate(0 ${b.base}) scale(1 ${Math.max(0, pop(part(b.i)))}) translate(0 ${-b.base})`); });
+                it.rides.forEach(t => t.el.setAttribute('y', done ? t.y : t.base + (t.y - t.base) * pop(part(t.i))));
+                it.arcs.forEach(a => a.el.setAttribute('stroke-dasharray', `${done ? a.len : Math.min(a.len, Math.max(0, a.full * whole - a.at))} ${a.full}`));
+                it.lines.forEach(l => {
+                    l.el.style.strokeDasharray = done ? '' : `${l.total} ${l.total}`;
+                    l.el.style.strokeDashoffset = done ? '' : l.total * (1 - whole);
+                    const p = l.el.getPointAtLength(l.total * (done ? 1 : whole));
+                    l.head.setAttribute('cx', p.x); l.head.setAttribute('cy', p.y);
+                });
+                it.areas.forEach(el => { el.style.opacity = done ? '' : ease((ms - 500) / LENGTH); });
+                it.marks.forEach(m => { m.el.style.opacity = done ? '' : Math.min(1, Math.max(0, (whole - m.at) * 8 + (whole >= 1 ? 1 : 0))); });
+                it.pulses.forEach(el => el.classList.toggle('on', done && !still.matches));
+                it.cards.forEach((el, i) => { const p = ease(part(i * 1.3) * 2); el.style.opacity = done ? '' : p; el.style.transform = done ? '' : `translateY(${(1 - p) * 18}px)`; });
+                return done;
+            }
+            function tick() {
+                let busy = false;
+                const now = performance.now();
+                charts.forEach(c => { if (c.items && c.start !== null && !c.finished) { c.finished = paint(c.items, now - c.start); busy = busy || !c.finished; } });
+                running = busy;
+                if (busy) requestAnimationFrame(tick);
+            }
+            const run = () => { if (!running) { running = true; requestAnimationFrame(tick); } };
+            const get = id => { if (!charts.has(id)) { charts.set(id, { start: null, seen: !watcher, finished: false, items: null }); watcher?.observe(document.getElementById(id)); } return charts.get(id); };
+            const watcher = 'IntersectionObserver' in window ? new IntersectionObserver(list => {
+                list.forEach(en => {
+                    const c = charts.get(en.target.id);
+                    c.seen = en.isIntersecting;
+                    if (c.seen && c.start === null) c.start = performance.now();
+                });
+                run();
+            }, { threshold: 0.2 }) : null;
+            return {
+                // เรียกหลังวาดกราฟเสร็จทุกครั้ง
+                show(id) {
+                    const c = get(id);
+                    c.items = collect(document.getElementById(id));
+                    if (still.matches) { c.start = -1e6; c.finished = true; }
+                    if (c.seen && c.start === null) c.start = performance.now();
+                    paint(c.items, c.finished ? Infinity : c.start === null ? 0 : performance.now() - c.start);
+                    run();
+                },
+                // เริ่มเล่นใหม่: ตอนเข้าหน้าแดชบอร์ด หรือเปลี่ยนตัวกรอง
+                replay() { charts.forEach(c => { c.start = null; c.finished = false; }); }
+            };
+        })();
+
         // ---------- ตัววาดกราฟ (SVG) ----------
         const dashNone = text => `<div class="dash-none">${text}</div>`;
         const niceMax = v => { if (v <= 5) return Math.max(1, Math.ceil(v)); const p = 10 ** Math.floor(Math.log10(v)); return [1, 1.5, 2, 3, 4, 5, 6, 8, 10].map(k => k * p).find(k => k >= v); };
@@ -2502,10 +2593,11 @@
                 ${items.map((x, i) => {
                     const cx = L + step * (i + .5), h = Math.max(x.value ? 3 : 0, plot * x.value / max), y = T + plot - h;
                     return `<g data-tip="${esc(x.name)}\n${esc(x.tip || Number(x.value).toLocaleString() + unit)}"><rect x="${cx - step / 2}" y="0" width="${step}" height="${height}" fill="transparent"/>
-                        <path d="M${cx - bw / 2} ${y + h}v${-Math.max(0, h - 3)}q0-3 3-3h${bw - 6}q3 0 3 3v${Math.max(0, h - 3)}z" style="fill:${cvar(color)}"/>
-                        ${values ? `<text x="${cx}" y="${y - 6}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${fmt(x.value)}</text>` : ''}
+                        <path data-bar="${T + plot}" data-i="${i}" d="M${cx - bw / 2} ${y + h}v${-Math.max(0, h - 3)}q0-3 3-3h${bw - 6}q3 0 3 3v${Math.max(0, h - 3)}z" style="fill:${cvar(color)}"/>
+                        ${values ? `<text data-ride="${T + plot}" data-i="${i}" data-count x="${cx}" y="${y - 6}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${fmt(x.value)}</text>` : ''}
                         <text ${tilt ? `transform="translate(${cx + 5} ${height - B + 17}) rotate(-42)" text-anchor="end"` : `x="${cx}" y="${height - 8}" text-anchor="middle"`}>${esc(shortName(x.name))}</text></g>`;
                 }).join('')}</svg>`;
+            dashAnim.show(id);
         }
 
         // เส้นโค้งแบบไม่เกินค่าจริง (monotone)
@@ -2519,20 +2611,41 @@
             for (let i = 0; i < n - 1; i++) { const h = (pts[i + 1][0] - pts[i][0]) / 3; d += `C${pts[i][0] + h} ${pts[i][1] + m[i] * h} ${pts[i + 1][0] - h} ${pts[i + 1][1] - m[i + 1] * h} ${pts[i + 1][0]} ${pts[i + 1][1]}`; }
             return d;
         }
-        function drawLines(id, labels, series, { height = 210, fmt = compact, tipFmt = baht, empty }) {
+        function drawLines(id, labels, series, { height = 220, fmt = compact, tipFmt = baht, empty }) {
             const box = document.getElementById(id);
             const all = series.flatMap(s => s.values);
             if (!labels.length || !all.some(v => v > 0)) { box.innerHTML = dashNone(empty); return; }
-            const W = chartWidth(id), max = niceMax(Math.max(...all)), L = 44, R = 22, T = 12, B = 26, plot = height - T - B;
-            const X = i => labels.length === 1 ? (L + W - R) / 2 : L + 8 + (W - L - R - 8) * i / (labels.length - 1), Y = v => T + plot * (1 - v / max);
-            const every = Math.ceil(labels.length / Math.max(2, Math.floor((W - L) / 58))), step = labels.length > 1 ? X(1) - X(0) : W;
+            const W = chartWidth(id), max = niceMax(Math.max(...all)), L = 44, R = 50, T = 24, B = 26, plot = height - T - B, last = labels.length - 1;
+            const X = i => labels.length === 1 ? (L + W - R) / 2 : L + 8 + (W - L - R - 8) * i / last, Y = v => T + plot * (1 - v / max);
+            const every = Math.ceil(labels.length / Math.max(2, Math.floor((W - L - R) / 52))), step = labels.length > 1 ? X(1) - X(0) : W;
             const ticks = max <= 3 ? Array.from({ length: max + 1 }, (_, i) => i) : [0, max / 2, max];
+
+            // ตัวเลขปลายเส้น: จัดระยะไม่ให้ทับกัน
+            const ends = series.map(s => ({ s, y: Y(s.values[last]) })).sort((a, b) => a.y - b.y);
+            ends.forEach((e, i) => { if (i) e.y = Math.max(e.y, ends[i - 1].y + 16); });
+            const spill = ends[ends.length - 1].y - (T + plot);
+            if (spill > 0) for (let i = ends.length - 1, floor = T + plot; i >= 0; i--, floor -= 16) ends[i].y = Math.min(ends[i].y, floor);
+
+            // กราฟเส้นเดียว: ใส่ตัวเลขทุกจุดถ้าที่พอ ไม่พอก็ใส่จุดสูงสุดและต่ำสุด
+            const marks = [];
+            if (series.length === 1) {
+                const v = series[0].values, hi = v.indexOf(Math.max(...v)), lo = v.indexOf(Math.min(...v));
+                v.forEach((n, i) => { if (i !== last && (step >= 34 || i === hi || (i === lo && Math.abs(lo - hi) * step > 30))) marks.push({ i, v: n, below: i === lo && lo !== hi && step < 34 }); });
+            }
             box.innerHTML = `${series.length > 1 ? `<div class="dash-leg">${series.map(s => `<span><i style="background:${cvar(s.color)}"></i>${s.name}</span>`).join('')}</div>` : ''}
                 <svg viewBox="0 0 ${W} ${height}" height="${height}" role="img">
-                ${ticks.map(v => `<line x1="${L}" x2="${W}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" ${v ? 'stroke-dasharray="3 4"' : ''}/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('')}
+                <defs>${series.map((s, k) => `<linearGradient id="${id}g${k}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:${cvar(s.color)};stop-opacity:.34"/><stop offset="1" style="stop-color:${cvar(s.color)};stop-opacity:0"/></linearGradient>`).join('')}</defs>
+                ${ticks.map(v => `<line x1="${L}" x2="${W - R + 8}" y1="${Y(v)}" y2="${Y(v)}" style="stroke:var(--line)" ${v ? 'stroke-dasharray="3 4"' : ''}/><text x="${L - 8}" y="${Y(v) + 4}" text-anchor="end">${fmt(v)}</text>`).join('')}
                 ${labels.map((l, i) => i % every ? '' : `<text x="${X(i)}" y="${height - 6}" text-anchor="middle">${l}</text>`).join('')}
-                ${series.map(s => { const pts = s.values.map((v, i) => [X(i), Y(v)]); return `<path d="${smoothPath(pts)}" fill="none" stroke-width="2.5" stroke-linecap="round" style="stroke:${cvar(s.color)}"/>${pts.length < 13 ? pts.map(p => `<circle cx="${p[0]}" cy="${p[1]}" r="3.5" style="fill:${cvar(s.color)}"/>`).join('') : ''}`; }).join('')}
+                ${series.map((s, k) => {
+                    const path = smoothPath(s.values.map((v, i) => [X(i), Y(v)]));
+                    return `${k === 0 && last ? `<path data-area d="${path}L${X(last)} ${T + plot}L${X(0)} ${T + plot}Z" fill="url(#${id}g${k})"/>` : ''}<path data-line="${k}" d="${path}" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="stroke:${cvar(s.color)}"/>`;
+                }).join('')}
+                ${marks.map(m => `<g data-at="${last ? m.i / last : 0}"><circle cx="${X(m.i)}" cy="${Y(m.v)}" r="3.4" style="fill:${cvar(series[0].color)}"/><text x="${X(m.i)}" y="${Y(m.v) + (m.below ? 18 : -9)}" text-anchor="middle" style="font-weight:600;fill:var(--ink)">${fmt(m.v)}</text></g>`).join('')}
+                ${series.map((s, k) => `<circle class="dash-pulse" cx="${X(last)}" cy="${Y(s.values[last])}" r="5" style="fill:${cvar(s.color)}"/><circle data-head="${k}" cx="${X(last)}" cy="${Y(s.values[last])}" r="4.6" style="fill:${cvar(s.color)};stroke:var(--panel);stroke-width:2"/>`).join('')}
+                ${ends.map(e => `<text data-count x="${X(last) + 10}" y="${e.y + 4}" style="font-size:13px;font-weight:700;fill:var(--t-${e.s.color})">${fmt(e.s.values[last])}</text>`).join('')}
                 ${labels.map((l, i) => `<rect data-tip="${l}\n${series.map(s => `${s.name} ${tipFmt(s.values[i])}`).join('\n')}" x="${X(i) - step / 2}" y="0" width="${step}" height="${height}" fill="transparent"/>`).join('')}</svg>`;
+            dashAnim.show(id);
         }
         function drawDonut(id, items, { fmt = baht, center = '', sub = '', empty }) {
             const box = document.getElementById(id), total = items.reduce((s, x) => s + x.value, 0);
@@ -2540,13 +2653,14 @@
             const r = 56, C = 2 * Math.PI * r, shown = items.filter(x => x.value > 0), gap = shown.length > 1 ? 2.5 : 0;
             let at = 0;
             box.innerHTML = `<div class="dash-donut"><svg viewBox="0 0 138 138" height="138" role="img"><g transform="rotate(-90 69 69)">${shown.map(x => {
-                const len = C * x.value / total, out = `<circle data-tip="${esc(x.name)}\n${fmt(x.value)} (${(x.value / total * 100).toFixed(1)}%)" cx="69" cy="69" r="${r}" fill="none" stroke-width="17" stroke-dasharray="${Math.max(1, len - gap)} ${C}" stroke-dashoffset="${-at}" style="stroke:${cvar(x.color)}"/>`;
+                const len = C * x.value / total, out = `<circle data-tip="${esc(x.name)}\n${fmt(x.value)} (${(x.value / total * 100).toFixed(1)}%)" cx="69" cy="69" r="${r}" fill="none" stroke-width="17" data-arc="${at}" data-len="${Math.max(1, len - gap)}" stroke-dasharray="${Math.max(1, len - gap)} ${C}" stroke-dashoffset="${-at}" style="stroke:${cvar(x.color)}"/>`;
                 at += len; return out;
-            }).join('')}</g><text x="69" y="${sub ? 68 : 74}" text-anchor="middle" style="font-size:19px;font-weight:700;fill:var(--ink)">${center}</text><text x="69" y="86" text-anchor="middle">${sub}</text></svg>
-                <div class="dash-leg">${items.map(x => `<span><i style="background:${cvar(x.color)}"></i>${esc(shortName(x.name, 14))}<b>${fmt(x.value)}</b></span>`).join('')}</div></div>`;
+            }).join('')}</g><text data-count x="69" y="${sub ? 68 : 74}" text-anchor="middle" style="font-size:19px;font-weight:700;fill:var(--ink)">${center}</text><text x="69" y="86" text-anchor="middle">${sub}</text></svg>
+                <div class="dash-leg">${items.map(x => `<span><i style="background:${cvar(x.color)}"></i>${esc(shortName(x.name, 14))}<b data-count>${fmt(x.value)}</b><em data-count>${Math.round(x.value / total * 100)}%</em></span>`).join('')}</div></div>`;
+            dashAnim.show(id);
         }
 
-        function setDashFilter(key, value) { dashFilter[key] = value; renderDashboardView(); lucide.createIcons(); }
+        function setDashFilter(key, value) { dashFilter[key] = value; dashAnim.replay(); renderDashboardView(); lucide.createIcons(); }
 
         function renderDashboardView() {
             if (state.currentTab !== 'dashboard') return;
@@ -2578,7 +2692,8 @@
                 ['hand-coins', '#ea7317', 'เบิกล่วงหน้า', baht(now.adv), [`${now.advs.length} รายการในช่วงนี้`]]
             ];
             document.getElementById('dashKpis').innerHTML = kpis.map(([icon, bg, name, value, subs]) => `
-                <div class="dash-k"><span class="i" style="background:${bg}"><i data-lucide="${icon}"></i></span><p>${name}</p><b>${value}</b><small>${subs.filter(Boolean).join('<br>')}</small></div>`).join('');
+                <div class="dash-k"><span class="i" style="background:${bg}"><i data-lucide="${icon}"></i></span><p>${name}</p><b data-count>${value}</b><small>${subs.filter(Boolean).join('<br>')}</small></div>`).join('');
+            dashAnim.show('dashKpis');
 
             // แกนเวลา: เดือน = รายวัน, ช่วงที่ยาวกว่า = รายเดือน
             const byDay = dashFilter.period === 'month', cut = byDay ? 10 : 7;
@@ -2619,7 +2734,8 @@
             document.getElementById('dcTodayTitle').textContent = `วันที่ ${formatDateDMY(state.currentDate, true)}`;
             drawDonut('dcToday', [...STATUS_META.map(([id, name, color]) => ({ name, color, value: n(id) })), { name: 'ยังไม่เช็ก', color: 'slate', value: n('none') }], { fmt: v => `${v} คน`, center: active.length, sub: 'คน', empty: 'ไม่มีพนักงาน' });
             drawDonut('dcStatus', STATUS_META.map(([id, name, color]) => ({ name, color, value: now.count(id) })), { fmt: v => `${v} ครั้ง`, center: now.att.length, sub: 'ครั้ง', empty: 'ยังไม่มีการเช็กชื่อในช่วงนี้' });
-            document.getElementById('dcStatusBig').innerHTML = STATUS_META.map(([id, name, color]) => `<div><p>${name}</p><b style="color:var(--t-${color})">${pct(now.att.length ? now.count(id) / now.att.length * 100 : null)}</b></div>`).join('');
+            document.getElementById('dcStatusBig').innerHTML = STATUS_META.map(([id, name, color]) => `<div><p>${name}</p><b data-count style="color:var(--t-${color})">${pct(now.att.length ? now.count(id) / now.att.length * 100 : null)}</b></div>`).join('');
+            dashAnim.show('dcStatusBig');
             const rest = sum(paid.slice(4)), paidColors = ['blue', 'cyan', 'amber', 'orange'];
             drawDonut('dcPaid', [...paid.slice(0, 4).map((x, i) => ({ ...x, color: paidColors[i] })), ...(rest ? [{ name: `อีก ${paid.length - 4} คน`, value: rest, color: 'violet' }] : [])], { center: compact(now.paid), sub: 'บาท', empty: 'ยังไม่มีการจ่ายเงินในช่วงนี้' });
         }
