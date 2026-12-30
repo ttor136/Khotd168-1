@@ -402,6 +402,27 @@
             .pp-stats { grid-template-columns: 1fr 1fr; }
         }
 
+        /* ==================== ปฏิทินไทย ==================== */
+        .dp-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border-radius: 12px; font-size: 13px; font-weight: 500; white-space: nowrap; color: var(--ink); background: var(--field); border: 1px solid var(--line); transition: border-color .15s, background .15s; }
+        .dp-btn svg { width: 16px; height: 16px; color: var(--t-blue); flex: none; } .dp-btn:hover, .dp-btn[aria-expanded="true"] { border-color: var(--brand); }
+        .dp-btn:focus-visible, #calBox button:focus-visible { outline: 3px solid var(--focus); outline-offset: 1px; }
+        .dp-btn.big { width: 100%; min-height: 50px; padding: 0 14px; font-size: 15.5px; border-width: 1.5px; border-radius: 13px; } .dp-btn.big svg { width: 19px; height: 19px; }
+        .dp-btn.bar { flex: 1; justify-content: center; min-height: 32px; min-width: 158px; font-size: 14px; font-weight: 600; background: transparent; border-color: transparent; } .dp-btn.bar:hover, .dp-btn.bar[aria-expanded="true"] { background: var(--panel2); }
+        #calBox { position: fixed; inset: 0; z-index: 110; visibility: hidden; opacity: 0; transition: opacity .16s, visibility .16s; } #calBox.on { visibility: visible; opacity: 1; }
+        .cal { position: absolute; width: 338px; overflow: hidden; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--pop-shadow); }
+        #calBox.on .cal { animation: calIn .2s ease-out; } @keyframes calIn { from { transform: translateY(-8px) scale(.98); } }
+        .cal-top { padding: 14px 18px; color: #fff; background: radial-gradient(110% 190% at 100% 0%, #1fa9e8 0%, transparent 55%), #1b4fc4; } .cal-top small { display: block; font-size: 12.5px; color: #dbe7ff; } .cal-top b { font-size: 17px; font-weight: 600; line-height: 1.35; }
+        .cal-nav { display: grid; grid-template-columns: 44px 1fr 44px; align-items: center; padding: 10px 10px 4px; } .cal-nav button { height: 42px; border-radius: 12px; display: flex; align-items: center; justify-content: center; gap: 6px; } .cal-nav button:hover { background: var(--panel2); } .cal-nav svg { width: 20px; height: 20px; color: var(--ink2); } .cal-title { font-size: 16.5px; font-weight: 600; } .cal-title svg { width: 16px; height: 16px; }
+        .cal-week, .cal-days { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0 12px; text-align: center; } .cal-week span { font-size: 13px; font-weight: 500; color: var(--mut); padding: 5px 0; } .cal .sun { color: var(--t-rose); }
+        .cal-days { gap: 2px 0; } .cal-days button { position: relative; height: 42px; margin: 0 1px; border-radius: 13px; font-size: 15.5px; font-weight: 500; font-variant-numeric: tabular-nums; }
+        .cal-days button:hover { background: var(--panel2); } .cal-days .out { opacity: .38; } .cal-days .now { box-shadow: inset 0 0 0 1.5px var(--brand); } .cal-days .sel, .cal-months .sel { background: var(--brand) !important; color: #fff; font-weight: 600; }
+        .cal i.full, .cal i.part { width: 6px; height: 6px; border-radius: 50%; background: var(--c-green); } .cal i.part { background: var(--c-amber); } .cal-days i { position: absolute; left: 50%; bottom: 4px; margin-left: -3px; } .cal-days .sel i.full, .cal-days .sel i.part { box-shadow: 0 0 0 1.5px #fff; }
+        .cal-key { display: flex; justify-content: center; gap: 18px; padding: 8px 0 0; font-size: 12.5px; color: var(--mut); } .cal-key i { display: inline-block; margin-right: 6px; vertical-align: 1px; }
+        .cal-days.from-right { animation: calRight .2s ease-out; } .cal-days.from-left { animation: calLeft .2s ease-out; } @keyframes calRight { from { transform: translateX(26px); opacity: .2; } } @keyframes calLeft { from { transform: translateX(-26px); opacity: .2; } }
+        .cal-months { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 14px; } .cal-months button { height: 54px; border-radius: 13px; font-size: 14.5px; font-weight: 500; background: var(--panel2); } .cal-months .now { box-shadow: inset 0 0 0 1.5px var(--brand); }
+        .cal-foot { display: flex; gap: 8px; padding: 12px 14px 14px; } .cal-foot button { flex: 1; height: 44px; border-radius: 12px; font-size: 14.5px; font-weight: 600; background: var(--panel2); border: 1px solid var(--line); } .cal-foot .main { background: var(--brand); border-color: transparent; color: #fff; }
+        @media (max-width: 600px) { #calBox { background: var(--shade); } .cal { left: 0; right: 0; bottom: 0; width: auto; border-radius: 24px 24px 0 0; border-width: 1px 0 0; } .cal-days button { height: 48px; font-size: 17px; } .cal-foot { padding-bottom: max(16px, env(safe-area-inset-bottom)); } #calBox.on .cal { animation-name: calUp; } @keyframes calUp { from { transform: translateY(60px); } } }
+
         /* ==================== หน้าการเงิน ==================== */
         .fin, .dash { color: var(--ink); }
         .fin { display: flex; flex-direction: column; gap: 16px; }
@@ -1115,6 +1136,170 @@
             if (type === 'drop') takeSlip(ev.dataTransfer.files);
         }));
 
+        // ==================== ปฏิทินภาษาไทย (แทนช่องเลือกวันที่ของเบราว์เซอร์ทั้งเว็บ) ====================
+        // input เดิมยังอยู่และเก็บค่าแบบ YYYY-MM-DD เหมือนเดิม โค้ดส่วนอื่นอ่านและตั้งค่า .value ได้ตามปกติ
+        const ThaiCalendar = (() => {
+            const DAYS = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'];
+            const DAYS_FULL = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+            const SHORT = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
+            const toDate = iso => new Date(`${iso}T00:00:00`);
+            const shift = (iso, days) => { const d = toDate(iso); d.setDate(d.getDate() + days); return isoOf(d); };
+            const shiftMonth = (iso, n) => { const d = toDate(iso), day = d.getDate(); d.setDate(1); d.setMonth(d.getMonth() + n); d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate())); return isoOf(d); };
+            const longText = iso => { const d = toDate(iso); return `วัน${DAYS_FULL[d.getDay()]}ที่ ${d.getDate()} ${THAI_MONTHS[d.getMonth()]} ${d.getFullYear() + 543}`; };
+            const shortText = iso => { const d = toDate(iso); return `${DAYS[d.getDay()]}. ${d.getDate()} ${SHORT[d.getMonth()]} ${d.getFullYear() + 543}`; };
+
+            let box, open = null; // open = { input, btn, focus: วันที่กำลังชี้, view: 'days' | 'months' }
+
+            // จุดใต้วันที่ในปฏิทินหลัก: เขียว = เช็กครบ, เหลือง = เช็กบางคน
+            function checkMarks() {
+                const need = getActiveEmployees().map(e => e.id), byDay = {};
+                state.attendance.forEach(a => { (byDay[a.work_date] ||= new Set()).add(a.emp_id); });
+                return iso => !byDay[iso] ? '' : need.every(id => byDay[iso].has(id)) ? 'full' : 'part';
+            }
+
+            function draw(slide = 0) {
+                const { focus, view, input } = open, d = toDate(focus), y = d.getFullYear(), m = d.getMonth();
+                const today = getLocalTodayISO(), isMain = input.id === 'mainDatePicker';
+                let body;
+                if (view === 'months') {
+                    body = `<div class="cal-months">${THAI_MONTHS.map((name, i) => `<button type="button" data-month="${i}" class="${i === m ? 'sel' : ''} ${today.startsWith(`${y}-${String(i + 1).padStart(2, '0')}`) ? 'now' : ''}">${name}</button>`).join('')}</div>`;
+                } else {
+                    const mark = isMain ? checkMarks() : () => '';
+                    const first = isoOf(new Date(y, m, 1)), start = shift(first, -toDate(first).getDay());
+                    const weeks = Math.ceil((toDate(first).getDay() + new Date(y, m + 1, 0).getDate()) / 7);
+                    body = `<div class="cal-week">${DAYS.map((n, i) => `<span class="${i === 0 ? 'sun' : ''}" title="${DAYS_FULL[i]}">${n}</span>`).join('')}</div>
+                        <div class="cal-days ${slide > 0 ? 'from-right' : slide < 0 ? 'from-left' : ''}" role="grid">${Array.from({ length: weeks * 7 }, (_, i) => {
+                            const iso = shift(start, i), c = toDate(iso);
+                            return `<button type="button" data-day="${iso}" tabindex="${iso === focus ? 0 : -1}" aria-label="${longText(iso)}" ${iso === input.value ? 'aria-current="date"' : ''}
+                                class="${c.getMonth() !== m ? 'out' : ''} ${c.getDay() === 0 ? 'sun' : ''} ${iso === today ? 'now' : ''} ${iso === input.value ? 'sel' : ''}">${c.getDate()}<i class="${mark(iso)}"></i></button>`;
+                        }).join('')}</div>
+                        ${isMain ? '<div class="cal-key"><span><i class="full"></i>เช็กครบ</span><span><i class="part"></i>เช็กบางคน</span></div>' : ''}`;
+                }
+                box.innerHTML = `
+                    <div class="cal" role="dialog" aria-modal="true" aria-label="เลือกวันที่">
+                        <div class="cal-top"><small>${input.value ? 'วันที่เลือก' : 'เลือกวันที่'}</small><b>${longText(input.value || focus)}</b></div>
+                        <div class="cal-nav">
+                            <button type="button" data-go="-1" aria-label="${view === 'months' ? 'ปีก่อน' : 'เดือนก่อน'}"><i data-lucide="chevron-left"></i></button>
+                            <button type="button" class="cal-title" data-view aria-label="เลือกเดือนและปี">${view === 'months' ? `พ.ศ. ${y + 543}` : `${THAI_MONTHS[m]} ${y + 543}`}<i data-lucide="${view === 'months' ? 'chevron-up' : 'chevron-down'}"></i></button>
+                            <button type="button" data-go="1" aria-label="${view === 'months' ? 'ปีถัดไป' : 'เดือนถัดไป'}"><i data-lucide="chevron-right"></i></button>
+                        </div>
+                        ${body}
+                        <div class="cal-foot"><button type="button" data-close>ปิด</button><button type="button" data-day="${shift(today, -1)}">เมื่อวาน</button><button type="button" class="main" data-day="${today}">วันนี้</button></div>
+                    </div>`;
+                lucide.createIcons();
+                place();
+            }
+
+            // จอใหญ่: เกาะใต้ช่องที่กด   มือถือ: ขึ้นจากด้านล่าง
+            function place() {
+                const cal = box.firstElementChild;
+                if (window.innerWidth <= 600) { cal.style.left = cal.style.top = ''; return; }
+                const r = open.btn.getBoundingClientRect(), w = cal.offsetWidth, h = cal.offsetHeight, gap = 8;
+                const below = r.bottom + gap + h <= window.innerHeight - gap;
+                cal.style.left = `${Math.max(gap, Math.min(r.left, window.innerWidth - w - gap))}px`;
+                cal.style.top = `${Math.max(gap, below ? r.bottom + gap : Math.min(r.top - gap - h, window.innerHeight - h - gap))}px`;
+            }
+            const focusDay = () => box.querySelector(`.cal-days [data-day="${open.focus}"]`)?.focus({ preventScroll: true });
+
+            function show(input, btn) {
+                open = { input, btn, focus: input.value || getLocalTodayISO(), view: 'days' };
+                draw();
+                box.classList.add('on');
+                btn.setAttribute('aria-expanded', 'true');
+                setTimeout(() => { if (open) focusDay(); }, 40); // รอให้ปฏิทินแสดงก่อน จึงจะรับโฟกัสได้
+            }
+            function hide() {
+                if (!open) return;
+                const { btn } = open;
+                open = null;
+                box.classList.remove('on');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.focus({ preventScroll: true });
+            }
+            function pick(iso) {
+                const { input } = open, changed = input.value !== iso;
+                input.value = iso;
+                hide();
+                if (changed) input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+            function go(n) {
+                open.focus = shiftMonth(open.focus, open.view === 'months' ? n * 12 : n);
+                draw(open.view === 'days' ? n : 0);
+            }
+
+            function enhance(input) {
+                const native = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+                const label = document.querySelector(`label[for="${input.id}"]`);
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.id = `${input.id}Btn`;
+                btn.className = `dp-btn ${input.id === 'mainDatePicker' ? 'bar' : input.closest('.pp') ? 'big' : ''}`;
+                btn.setAttribute('aria-haspopup', 'dialog');
+                btn.setAttribute('aria-expanded', 'false');
+                btn.innerHTML = '<i data-lucide="calendar-days"></i><span></span>';
+                const refresh = () => {
+                    const v = native.get.call(input);
+                    btn.lastElementChild.textContent = v ? shortText(v) : 'เลือกวันที่';
+                    btn.setAttribute('aria-label', `${label ? label.textContent + ' ' : ''}${v ? longText(v) : 'เลือกวันที่'}`);
+                };
+                const start = input.value;
+                input.type = 'hidden';
+                Object.defineProperty(input, 'value', { configurable: true, get() { return native.get.call(this); }, set(v) { native.set.call(this, v); refresh(); } });
+                input.value = start;
+                input.after(btn);
+                if (label) label.htmlFor = btn.id;
+                btn.addEventListener('click', () => open ? hide() : show(input, btn));
+            }
+
+            function init() {
+                box = document.createElement('div');
+                box.id = 'calBox';
+                document.body.appendChild(box);
+                document.querySelectorAll('input[type="date"]').forEach(enhance);
+                box.addEventListener('click', ev => {
+                    if (ev.target === box) { hide(); return; }
+                    const b = ev.target.closest('button');
+                    if (!b) return;
+                    if (b.dataset.day) pick(b.dataset.day);
+                    else if (b.dataset.go) go(Number(b.dataset.go));
+                    else if (b.dataset.month) { open.focus = shiftMonth(open.focus, Number(b.dataset.month) - toDate(open.focus).getMonth()); open.view = 'days'; draw(); focusDay(); }
+                    else if ('view' in b.dataset) { open.view = open.view === 'days' ? 'months' : 'days'; draw(); }
+                    else if ('close' in b.dataset) hide();
+                });
+                // ปัดซ้าย/ขวาเพื่อเปลี่ยนเดือน
+                let sx = null, sy = 0;
+                box.addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; }, { passive: true });
+                box.addEventListener('touchend', ev => {
+                    if (sx === null || !open) return;
+                    const dx = ev.changedTouches[0].clientX - sx, dy = ev.changedTouches[0].clientY - sy;
+                    sx = null;
+                    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.6) { ev.preventDefault(); go(dx < 0 ? 1 : -1); }
+                });
+                // แป้นพิมพ์: ลูกศรเลื่อนวัน, PageUp/Down เปลี่ยนเดือน, Esc ปิดเฉพาะปฏิทิน
+                document.addEventListener('keydown', ev => {
+                    if (!open) return;
+                    ev.stopImmediatePropagation();
+                    if (ev.key === 'Escape') { ev.preventDefault(); hide(); return; }
+                    if (ev.key === 'Tab') {
+                        const items = Array.from(box.querySelectorAll('button:not([tabindex="-1"])')), at = items.indexOf(document.activeElement);
+                        ev.preventDefault();
+                        items[(at + (ev.shiftKey ? -1 : 1) + items.length) % items.length].focus();
+                        return;
+                    }
+                    if (open.view !== 'days' || !document.activeElement?.closest('.cal-days')) return;
+                    const move = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[ev.key], page = { PageUp: -1, PageDown: 1 }[ev.key];
+                    if (!move && !page) return;
+                    ev.preventDefault();
+                    open.focus = move ? shift(open.focus, move) : shiftMonth(open.focus, page);
+                    draw();
+                    focusDay();
+                }, true);
+                window.addEventListener('resize', () => { if (open) place(); });
+                window.addEventListener('scroll', () => { if (open) place(); }, { passive: true });
+            }
+            return { init };
+        })();
+
         // ---------- ธีม ----------
         const THEME_GIF = {
             dark: 'data:image/gif;base64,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', // คนนอนหลับ
@@ -1353,6 +1538,7 @@
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
+            ThaiCalendar.init();
             document.getElementById('mainDatePicker').value = state.currentDate;
             document.getElementById('mainDatePicker').addEventListener('change', e => { if (e.target.value) setDate(e.target.value); });
             updateThaiDateLabel();
@@ -2820,7 +3006,7 @@
             const endD = document.getElementById('reportEndDate').value;
             document.getElementById('reportPeriodThaiBadge').textContent = isMonth
                 ? `ประจำเดือน ${THAI_MONTHS[parseInt(ym.slice(5, 7)) - 1]} ${parseInt(ym.slice(0, 4)) + 543}`
-                : `ช่วงวันที่ ${formatDateDMY(startD)} ถึง ${formatDateDMY(endD)}`;
+                : `ช่วงวันที่ ${formatDateDMY(startD, true)} ถึง ${formatDateDMY(endD, true)}`;
 
             const toSafeNum = (val) => { const n = Number(val); return Number.isFinite(n) ? n : 0; };
             document.getElementById('monthlyReportTbody').innerHTML = getPayableEmployees().map(emp => {
@@ -3238,7 +3424,7 @@
             r.readAsDataURL(file);
         }
         function copyDailySummaryText() {
-            const txt = `สรุปเช็กชื่อ ${formatDateDMY(state.currentDate)}\n` + getActiveEmployees().map(e => `${e.name}: ${({ present: 'มาทำงาน', half: 'ครึ่งวัน/พิเศษ', leave: 'หยุด', absent: 'หยุด' })[getAttendanceRecord(e.id)?.status] || 'ยังไม่เช็กชื่อ'}`).join('\n');
+            const txt = `สรุปเช็กชื่อ ${formatDateDMY(state.currentDate, true)}\n` + getActiveEmployees().map(e => `${e.name}: ${({ present: 'มาทำงาน', half: 'ครึ่งวัน/พิเศษ', leave: 'หยุด', absent: 'หยุด' })[getAttendanceRecord(e.id)?.status] || 'ยังไม่เช็กชื่อ'}`).join('\n');
             const ta = document.createElement('textarea'); ta.value = txt; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
             showToast('คัดลอกสรุปส่ง LINE แล้ว', 'success');
         }
